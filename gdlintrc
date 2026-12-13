@@ -1,0 +1,2 @@
+# Validation and I/O use explicit guard returns rather than nested success paths.
+max-returns: 12

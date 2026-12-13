@@ -1,0 +1,134 @@
+extends SceneTree
+
+const MainScene = preload("res://scenes/main.tscn")
+var failures: int = 0
+var assertions: int = 0
+
+
+func _initialize() -> void:
+	create_timer(20).timeout.connect(_timeout)
+	call_deferred("_run")
+
+
+func _run() -> void:
+	root.size = Vector2i(480, 854)
+	var game := MainScene.instantiate()
+	root.add_child(game)
+	game.set_process(false)
+	await process_frame
+	await process_frame
+	check(game.state.coins == 55, "main scene starts with a playable new meadow")
+	check(not game._build_button.disabled, "first construction action is enabled")
+	check(game._line_buttons.garden.disabled, "locked line is visibly disabled")
+	check(game._sun_button.size.y >= 48, "sunshine touch target meets 48px minimum")
+	check(game._build_button.size.y >= 48, "build touch target meets 48px minimum")
+	check(
+		game._status_label.get_global_rect().end.y <= root.size.y, "portrait controls fit viewport"
+	)
+	if "--capture" in OS.get_cmdline_user_args():
+		await _capture("build/meadow-new.png")
+	await _click(game._build_button)
+	check(game.state.buildings[0].get("kind", "") == "cottage", "real build button places cottage")
+	check(game._build_button.disabled, "construction cannot be bought twice")
+	game._process(24)
+	check(game.state.stage(0) == 2, "main loop completes construction and grows cottage")
+	check(not game._line_buttons.garden.disabled, "growth unlock appears in UI")
+	game._process(40)
+	await _click(game._line_buttons.garden)
+	check(game.selected_kind == "garden", "line button selects garden")
+	await _touch_plot(game, 1)
+	check(game.selected_plot == 1, "touch selects the adjacent meadow plot")
+	await _click(game._build_button)
+	check(game.state.buildings[1].get("kind", "") == "garden", "garden builds from touch selection")
+	game._process(31)
+	check(game.state.neighbour_pairs().size() == 1, "playable neighbourhood shares a routine")
+	check(not game._line_buttons.bakery.disabled, "bakery unlock appears after garden growth")
+	game._process(40)
+	await _click(game._line_buttons.bakery)
+	await _touch_plot(game, 4)
+	await _click(game._build_button)
+	check(game.state.buildings[4].get("kind", "") == "bakery", "bakery builds from UI")
+	game._process(98)
+	check(game.state.stage(4) == 3, "bakery visibly reaches final stage")
+	await _click(game._build_button)
+	check(game.state.buildings[4].get("level", 0) == 2, "same action upgrades an existing building")
+	var before: int = game.state.coins
+	await _click(game._sun_button)
+	check(game.state.coins == before + 10, "sunshine button grants exactly stored charges")
+	await _click(game._motion_button)
+	check(game.meadow.reduced_motion, "reduced-motion control works")
+	await _click(game._motion_button)
+	game._notice_left = 0
+	game._refresh()
+	if "--capture" in OS.get_cmdline_user_args():
+		await _capture("build/meadow-grown.png")
+	game._save()
+	var saved: Dictionary = game.store.load_game(game._saved_at, game.save_path)
+	check(saved.error == "", "playable scene persists its state")
+	check(
+		saved.state.buildings == game.state.buildings,
+		"saved scene retains all buildings and upgrades"
+	)
+	var damaged := FileAccess.open(game.save_path, FileAccess.WRITE)
+	damaged.store_string("broken")
+	damaged.close()
+	game._restore()
+	check(game._save_blocked, "recovered game keeps original save protected")
+	game._collect()
+	check(
+		"Saving paused" in game._status_label.text,
+		"save recovery warning stays visible after gameplay actions"
+	)
+	game._notice_left = 0
+	game._refresh()
+	check("Saving paused" in game._status_label.text, "save warning outlives temporary notices")
+	for suffix: String in ["", ".bak", ".tmp"]:
+		if FileAccess.file_exists(game.save_path + suffix):
+			DirAccess.remove_absolute(game.save_path + suffix)
+	game.free()
+	if failures == 0:
+		print("UI PASS: %d assertions" % assertions)
+	else:
+		printerr("UI FAIL: %d of %d assertions" % [failures, assertions])
+	quit(1 if failures > 0 else 0)
+
+
+func _click(button: Button) -> void:
+	var point: Vector2 = button.get_global_rect().get_center()
+	for pressed: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = point
+		root.push_input(event, true)
+		await process_frame
+
+
+func _touch_plot(game: Control, plot: int) -> void:
+	for pressed: bool in [true, false]:
+		var touch := InputEventScreenTouch.new()
+		touch.index = 0
+		touch.pressed = pressed
+		touch.position = game.meadow.plot_screen_position(plot)
+		root.push_input(touch, true)
+		await process_frame
+
+
+func _capture(path: String) -> void:
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var image := root.get_texture().get_image()
+	var problem := image.save_png(path)
+	check(problem == OK, "rendered screenshot saves: " + path)
+
+
+func check(condition: bool, message: String) -> void:
+	assertions += 1
+	if not condition:
+		failures += 1
+		printerr("UI FAIL: " + message)
+
+
+func _timeout() -> void:
+	printerr("UI FAIL: smoke test exceeded twenty seconds")
+	quit(1)

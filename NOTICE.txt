@@ -1,0 +1,15 @@
+Idle Paradise
+
+Original visual artwork: CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+Project source: MIT; see LICENSE.
+
+Made with Godot Engine, distributed under the MIT licence.
+Copyright (c) 2014-present Godot Engine contributors.
+Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
+Godot licence and third-party notices (including embedded fonts):
+https://godotengine.org/license/
+https://github.com/godotengine/godot/blob/4.7.2-stable/COPYRIGHT.txt
+
+Godot third-party components retain their respective licences.
+No third-party game artwork is included in this project.
