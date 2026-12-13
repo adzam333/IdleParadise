@@ -16,6 +16,8 @@ var hero := Hero.new()
 var _art: Art
 var _stages: Array[int] = []
 var _sparkles: Dictionary = {}
+var _play_area := Rect2(16, 90, 208, 220)
+var _last_start: int = 0
 
 
 func _ready() -> void:
@@ -42,6 +44,9 @@ func _process(delta: float) -> void:
 
 
 func sync() -> void:
+	if _last_start != visible_start():
+		_last_start = visible_start()
+		_reset_hero()
 	_stages.resize(state.buildings.size())
 	for plot: int in _stages.size():
 		var next: int = state.stage(plot)
@@ -52,14 +57,49 @@ func sync() -> void:
 
 
 func centre(plot: int) -> Vector2:
-	var spacing: float = clampf(size.y / PIXEL_SCALE - 345, 82, 132)
+	var rows: int = visible_capacity() / 3
+	var row: int = (plot % visible_capacity()) / 3
+	var spacing: float = (_play_area.size.y - 116) / maxi(rows - 1, 1)
 	return Vector2(
-		size.x / (2 * PIXEL_SCALE) + (plot % 3 - 1) * 72, 170 + floori(plot / 3.0) * spacing
+		floorf(size.x / (2 * PIXEL_SCALE)) + (plot % 3 - 1) * 72,
+		floorf(_play_area.position.y + 96 + row * spacing)
 	)
 
 
 func _campfire_position() -> Vector2:
-	return Vector2(size.x / (2 * PIXEL_SCALE), centre(3).y + 38)
+	var y: float = (
+		(centre(0).y + centre(3).y) / 2 + 12 if visible_capacity() >= 6 else centre(0).y + 12
+	)
+	return Vector2(size.x / (2 * PIXEL_SCALE), y)
+
+
+func set_play_area(area: Rect2) -> void:
+	var next := Rect2((area.position - global_position) / PIXEL_SCALE, area.size / PIXEL_SCALE)
+	if next.size.x <= 0 or next.size.y <= 0 or next == _play_area:
+		return
+	_play_area = next
+	_reset_hero()
+	queue_redraw()
+
+
+func _reset_hero() -> void:
+	hero.position = _campfire_position() + Vector2(16, 5)
+	hero.walk_to(hero.position)
+
+
+func visible_capacity() -> int:
+	return clampi(floori(_play_area.size.y / 100), 1, 3) * 3
+
+
+func visible_start() -> int:
+	return floori(selected / float(visible_capacity())) * visible_capacity()
+
+
+func plot_art_rect(plot: int) -> Rect2:
+	return Rect2(
+		global_position + (centre(plot) - Vector2(31, 94)) * PIXEL_SCALE,
+		Vector2(62, 112) * PIXEL_SCALE
+	)
 
 
 func plot_screen_position(plot: int) -> Vector2:
@@ -94,7 +134,9 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	grab_focus()
 	var point: Vector2 = local / PIXEL_SCALE
-	for plot: int in state.buildings.size():
+	for plot: int in range(
+		visible_start(), mini(visible_start() + visible_capacity(), state.buildings.size())
+	):
 		if Rect2(centre(plot) - Vector2(30, 64), Vector2(60, 76)).has_point(point):
 			_select_plot(plot)
 			walk_to_selected()
@@ -116,7 +158,9 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE * PIXEL_SCALE)
 	var frame: int = 0 if reduced_motion else floori(clock * 6)
 	_draw_land(frame)
-	for plot: int in state.buildings.size():
+	for plot: int in range(
+		visible_start(), mini(visible_start() + visible_capacity(), state.buildings.size())
+	):
 		_draw_plot(plot, frame)
 	_draw_neighbours(frame)
 	var tending: bool = hero.position == hero.target and hero.gesture_left > 0
@@ -156,7 +200,7 @@ func _draw_land(frame: int) -> void:
 	var middle: float = floorf(world.x / 2)
 	_art.box(middle - 5, 68, 11, world.y - 68, "path_dark")
 	_art.box(middle - 4, 68, 9, world.y - 68, "path")
-	for row: int in ceili(state.buildings.size() / 3.0):
+	for row: int in visible_capacity() / 3:
 		var y: int = int(centre(row * 3).y) + 12
 		_art.box(27, y, world.x - 49, 11, "path_dark")
 		_art.box(27, y, world.x - 49, 9, "path")
@@ -221,6 +265,13 @@ func _draw_plot(plot: int, frame: int) -> void:
 
 func _draw_neighbours(frame: int) -> void:
 	for pair: Vector2i in state.neighbour_pairs():
+		if (
+			pair.x < visible_start()
+			or pair.y < visible_start()
+			or pair.x >= visible_start() + visible_capacity()
+			or pair.y >= visible_start() + visible_capacity()
+		):
+			continue
 		var phase: float = fmod(float(state.elapsed) + fmod(clock, 1.0), 10.0) / 10.0
 		var travel: float = clampf(minf(phase * 3, (1.0 - phase) * 3), 0, 1)
 		var position_on_path: Vector2 = (centre(pair.x) + Vector2(0, 15)).lerp(

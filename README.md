@@ -28,9 +28,13 @@ to an existing **4.7.2 standard** executable and open `project.godot`.
 5. Tap the ground to walk your **Caretaker**. Tap a completed building, or use
    **Walk & tend**, to walk to its door and tend it. The short watering gesture
    grants +25% income for ten minutes; refreshing never stacks. Upgrading is a
-   separate action in the bottom card. Six plots, three visual stages per line,
-   and three income levels per building are available. Each line has a two-copy
+   separate action in the bottom card. Three visual stages per line and three
+   income levels per building are available. Each line has a two-copy
    limit so early buildings cannot fill every plot and block later progression.
+6. Swipe the building catalogue for **Woodcutter, Forager, Windmill and Tavern**.
+   Use **Land +3** to clear three more plots. Tall phones show three rows, using
+   the lower meadow; smaller viewports show fewer. **Next area** and arrow keys
+   reach every purchased clearing without shrinking the touch targets.
 
 **Motion on/off** reduces decorative animation. Every action button is at least
 48 logical pixels high. Touch and mouse are supported. Android is portrait-only;

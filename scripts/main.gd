@@ -24,6 +24,9 @@ var _tend_button: Button
 var _line_buttons: Dictionary = {}
 var _status_label: Label
 var _motion_button: Button
+var _land_button: Button
+var _clearing_button: Button
+var _clearing: Control
 var _fraction: float = 0.0
 var _autosave: float = 0.0
 var _notice_left: float = 0.0
@@ -86,6 +89,9 @@ func _build_ui() -> void:
 	_motion_button.tooltip_text = "Toggle reduced motion"
 	_motion_button.pressed.connect(_toggle_motion)
 	title_row.add_child(_motion_button)
+	_land_button = _button("", 48)
+	_land_button.pressed.connect(_expand_land)
+	title_row.add_child(_land_button)
 	var stats := HBoxContainer.new()
 	stats.custom_minimum_size.y = 30
 	header.add_child(stats)
@@ -98,16 +104,25 @@ func _build_ui() -> void:
 	_quest_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_quest_label.custom_minimum_size.y = 36
 	header.add_child(_quest_label)
-	var clearing := Control.new()
-	clearing.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	clearing.custom_minimum_size.y = 300
-	clearing.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(clearing)
+	_clearing = Control.new()
+	_clearing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_clearing.custom_minimum_size.y = 300
+	_clearing.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(_clearing)
+	_clearing.resized.connect(_update_world_layout)
+	_clearing.item_rect_changed.connect(_update_world_layout)
 	var dock := _card(column)
+	var detail_row := HBoxContainer.new()
+	dock.add_child(detail_row)
 	_detail_label = _label("", 14, INK)
+	_detail_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_label.custom_minimum_size.y = 42
 	_detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dock.add_child(_detail_label)
+	detail_row.add_child(_detail_label)
+	_clearing_button = _button("", 48)
+	_clearing_button.custom_minimum_size.x = 78
+	_clearing_button.pressed.connect(_next_clearing)
+	detail_row.add_child(_clearing_button)
 	_growth_bar = ProgressBar.new()
 	_growth_bar.custom_minimum_size.y = 5
 	_growth_bar.show_percentage = false
@@ -147,6 +162,38 @@ func _build_ui() -> void:
 	_motion_button.focus_next = meadow.get_path()
 	meadow.focus_previous = _motion_button.get_path()
 	meadow.focus_next = _line_buttons.cottage.get_path()
+	_update_world_layout.call_deferred()
+
+
+func _update_world_layout() -> void:
+	meadow.set_play_area(_clearing.get_global_rect())
+	if _initialised:
+		_refresh_clearing_button()
+
+
+func _expand_land() -> void:
+	var first_new: int = state.buildings.size()
+	var problem := state.expand_land()
+	if problem.is_empty():
+		selected_plot = first_new
+		_save()
+	_notice(
+		problem if not problem.is_empty() else "Three fresh plots! A new clearing to make your own."
+	)
+	_refresh()
+
+
+func _next_clearing() -> void:
+	selected_plot = (meadow.visible_start() + meadow.visible_capacity()) % state.buildings.size()
+	_refresh()
+
+
+func _refresh_clearing_button() -> void:
+	var count: int = ceili(state.buildings.size() / float(meadow.visible_capacity()))
+	_clearing_button.text = (
+		"%d / %d\nNext area" % [meadow.visible_start() / meadow.visible_capacity() + 1, count]
+	)
+	_clearing_button.disabled = count == 1
 
 
 func _card(parent: Control) -> VBoxContainer:
@@ -336,17 +383,16 @@ func _toggle_motion() -> void:
 func _refresh() -> void:
 	_coins_label.text = "%s coins" % _number(state.coins)
 	_income_label.text = "+%d / sec" % state.total_income()
-	if not state.is_unlocked("garden"):
-		_quest_label.text = "01  SETTLE IN\nGrow a cottage to stage 2 to unlock Petal Garden."
-	elif not state.is_unlocked("bakery"):
-		_quest_label.text = (
-			"02  MAKE FRIENDS\n" + "Grow a garden to stage 2. Neighbours share a gardening trip!"
-		)
-	else:
-		_quest_label.text = (
-			"03  A PLACE TO CALL HOME\n"
-			+ "All three lines unlocked. Grow your own six-plot neighbourhood."
-		)
+	_quest_label.text = "ERA 1 / A LIVING HAMLET\nAll seven lines unlocked. Make yourself at home."
+	for kind: String in Catalog.ORDER:
+		if not state.is_unlocked(kind):
+			_quest_label.text = (
+				"NEXT / %s\n%s" % [Catalog.LINES[kind].name.to_upper(), Catalog.LINES[kind].hint]
+			)
+			break
+	var land_cost: int = state.land_cost()
+	_land_button.text = "Land +3\n%d coins" % land_cost if land_cost > 0 else "All land\nopen"
+	_land_button.disabled = land_cost == 0 or state.coins < land_cost
 	_refresh_selection()
 	for kind: String in Catalog.ORDER:
 		var button: Button = _line_buttons[kind]
@@ -371,6 +417,7 @@ func _refresh() -> void:
 	_tend_button.disabled = state.stage(selected_plot) == 0
 	meadow.selected = selected_plot
 	meadow.sync()
+	_refresh_clearing_button()
 	if _save_blocked:
 		_status_label.text = _save_problem
 	elif _notice_left == 0:

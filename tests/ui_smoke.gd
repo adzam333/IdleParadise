@@ -146,6 +146,35 @@ func _run() -> void:
 		saved.state.buildings == game.state.buildings,
 		"saved scene retains all buildings and upgrades"
 	)
+	check(game.has_method("_expand_land"), "land can be purchased from the portrait UI")
+	if game.has_method("_expand_land"):
+		game.state.coins = 20000
+		game._refresh()
+		for count: int in [9, 12, 15]:
+			await _click(game._land_button)
+			check(game.state.buildings.size() == count, "land button opens three plots")
+			check(game.selected_plot == count - 3, "new land selects the first fresh plot")
+		check(game._land_button.disabled, "land button stops at the Era 1 limit")
+	check(game.meadow.has_method("plot_art_rect"), "plot layout exposes its full art bounds")
+	if game.meadow.has_method("plot_art_rect"):
+		for dimensions: Vector2i in [
+			Vector2i(480, 854), Vector2i(1080, 2400), Vector2i(1800, 2400)
+		]:
+			root.size = dimensions
+			await process_frame
+			await process_frame
+			for plot: int in game.state.buildings.size():
+				game._select_plot(plot)
+				var art: Rect2 = game.meadow.plot_art_rect(plot)
+				var clearing: Rect2 = game._clearing.get_global_rect()
+				check(
+					clearing.encloses(art),
+					"all plot art clears both HUD panels at " + str(dimensions)
+				)
+		root.size = Vector2i(480, 854)
+		await process_frame
+		await process_frame
+		game._select_plot(4)
 	var damaged := FileAccess.open(game.save_path, FileAccess.WRITE)
 	damaged.store_string("broken")
 	damaged.close()
