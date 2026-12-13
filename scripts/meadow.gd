@@ -264,7 +264,8 @@ func _draw_plot(plot: int, frame: int) -> void:
 
 
 func _draw_neighbours(frame: int) -> void:
-	for pair: Vector2i in state.neighbour_pairs():
+	for scene: Dictionary in state.shared_scenes():
+		var pair := Vector2i(scene.a, scene.b)
 		if (
 			pair.x < visible_start()
 			or pair.y < visible_start()
@@ -279,4 +280,22 @@ func _draw_neighbours(frame: int) -> void:
 		)
 		if reduced_motion:
 			position_on_path = centre(pair.y) + Vector2(0, 15)
-		_art.person(position_on_path, frame, false, phase > 0.34 and phase < 0.66)
+		_art.person(
+			position_on_path,
+			frame,
+			false,
+			scene.id == "gardening" and phase > 0.34 and phase < 0.66
+		)
+		_art.origin = position_on_path.round()
+		match scene.id:
+			"firewood":
+				_art.box(3, -8, 7, 4, "bark")
+				_art.box(4, -8, 6, 1, "timber")
+				_art.box(3, -7, 1, 2, "plank")
+			"flour":
+				_art.box(4, -10, 6, 7, "cream")
+				_art.box(5, -11, 4, 2, "plank")
+				_art.box(6, -7, 2, 2, "gold")
+			"gathering":
+				_art.box(6, -10, 3, 4, "gold")
+				_art.box(6, -10, 3, 1, "cream")

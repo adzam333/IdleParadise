@@ -10,6 +10,7 @@ var assertions: int = 0
 func _initialize() -> void:
 	_test_land_and_roster()
 	_test_old_tended_save()
+	_test_shared_scenes()
 	print("ERA %s: %d assertions" % ["PASS" if failures == 0 else "FAIL", assertions])
 	quit(1 if failures else 0)
 
@@ -60,6 +61,50 @@ func _test_old_tended_save() -> void:
 		check(
 			loaded.state.buildings[0].bonus_quarters == 3, "migration preserves fractional income"
 		)
+
+
+func _test_shared_scenes() -> void:
+	var state := State.new()
+	check(state.has_method("shared_scenes"), "neighbours expose data-driven shared scenes")
+	if not state.has_method("shared_scenes"):
+		return
+	state.buildings = [
+		_settled("woodcutter"),
+		_settled("cottage"),
+		_settled("tavern"),
+		_settled("windmill"),
+		_settled("bakery"),
+		{},
+	]
+	var scenes: Array = state.call("shared_scenes")
+	check(scenes.size() == 3, "firewood, flour and gathering scenes coexist")
+	var identifiers: Array[String] = []
+	for scene: Dictionary in scenes:
+		identifiers.append(scene.id)
+	check(
+		identifiers.has("firewood") and identifiers.has("flour") and identifiers.has("gathering"),
+		"scene identifiers describe the cooperating lines"
+	)
+	var before: int = state.coins
+	var income: int = state.total_income()
+	state.advance(10)
+	check(
+		state.coins == before + income * 10 + 26,
+		"shared scene rewards occur once per ten-second beat"
+	)
+	state.buildings[0].remaining = 1
+	state.buildings[0].age = 0
+	check(
+		state.call("shared_scenes").size() == 2, "unfinished buildings cannot join a shared scene"
+	)
+	state.buildings = [{}, {}, _settled("woodcutter"), _settled("cottage"), {}, {}]
+	check(state.call("shared_scenes").is_empty(), "shared scene adjacency never wraps a row")
+	state.buildings = [_settled("woodcutter"), {}, {}, {}, _settled("cottage"), {}]
+	check(state.call("shared_scenes").is_empty(), "diagonal neighbours do not form a scene")
+
+
+func _settled(kind: String) -> Dictionary:
+	return {"kind": kind, "age": 2000, "level": 1, "remaining": 0, "tended": 0, "bonus_quarters": 0}
 
 
 func check(condition: bool, message: String) -> void:

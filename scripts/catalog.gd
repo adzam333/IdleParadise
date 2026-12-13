@@ -88,3 +88,9 @@ const MAX_PLOTS: int = 15
 const LAND_COSTS: Array[int] = [400, 2200, 9000]
 const MAX_LEVEL: int = 3
 const MAX_COPIES: int = 2
+const SHARED_SCENES: Array[Dictionary] = [
+	{"id": "gardening", "a": "cottage", "b": "garden", "coins": 3, "name": "Garden visit"},
+	{"id": "firewood", "a": "woodcutter", "b": "cottage", "coins": 5, "name": "Firewood delivery"},
+	{"id": "flour", "a": "windmill", "b": "bakery", "coins": 9, "name": "Flour delivery"},
+	{"id": "gathering", "a": "tavern", "b": "cottage", "coins": 12, "name": "Evening gathering"},
+]

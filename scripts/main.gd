@@ -421,10 +421,15 @@ func _refresh() -> void:
 	if _save_blocked:
 		_status_label.text = _save_problem
 	elif _notice_left == 0:
-		var pairs: int = state.neighbour_pairs().size()
+		var reward: int = 0
+		var names: Array[String] = []
+		for scene: Dictionary in state.shared_scenes():
+			reward += int(scene.coins)
+			if scene.name not in names:
+				names.append(scene.name)
 		_status_label.text = (
-			"Neighbour garden trips: +%d coins every 10s." % (pairs * 3)
-			if pairs > 0
+			"%s: +%d coins / 10s." % [", ".join(names), reward]
+			if reward > 0
 			else "Tip: place a garden beside a cottage for a shared routine."
 		)
 

@@ -100,7 +100,8 @@ func advance(seconds: int) -> void:
 				building.bonus_quarters %= 4
 				building.tended -= 1
 		if elapsed % 10 == 0:
-			coins += neighbour_pairs().size() * 3
+			for scene: Dictionary in shared_scenes():
+				coins += int(scene.coins)
 
 
 func stage(plot: int) -> int:
@@ -167,12 +168,26 @@ func collect_sunshine() -> int:
 
 
 func neighbour_pairs() -> Array[Vector2i]:
+	return _pairs("cottage", "garden")
+
+
+func shared_scenes() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for rule: Dictionary in Catalog.SHARED_SCENES:
+		for pair: Vector2i in _pairs(rule.a, rule.b):
+			result.append(
+				{"id": rule.id, "a": pair.x, "b": pair.y, "coins": rule.coins, "name": rule.name}
+			)
+	return result
+
+
+func _pairs(first_kind: String, second_kind: String) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	for home: int in buildings.size():
-		if buildings[home].get("kind", "") != "cottage" or stage(home) == 0:
+		if buildings[home].get("kind", "") != first_kind or stage(home) == 0:
 			continue
 		for garden: int in buildings.size():
-			if buildings[garden].get("kind", "") != "garden" or stage(garden) == 0:
+			if buildings[garden].get("kind", "") != second_kind or stage(garden) == 0:
 				continue
 			var from := Vector2i(home % 3, floori(home / 3.0))
 			var to := Vector2i(garden % 3, floori(garden / 3.0))

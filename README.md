@@ -126,6 +126,9 @@ starts building age and production. Growth takes effect on its exact threshold
 tick. Neighbours use orthogonal adjacency in the logical three-column grid,
 not visual proximity or diagonal adjacency. A completed pair can award its
 bonus on a construction-completion tick if the world clock is divisible by ten.
+Woodcutter/Cottage neighbours share a **firewood delivery** (+5/10s),
+Windmill/Bakery a **flour delivery** (+9/10s), and Tavern/Cottage an **evening
+gathering** (+12/10s). Each route has a visible carrier; rewards also run off-screen.
 Legacy sunshine charges remain in migrated state, but the Caretaker replaces
 the collection button. These are deliberately fast prototype
 numbers, not production balancing.
