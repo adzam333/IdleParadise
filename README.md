@@ -33,7 +33,7 @@ to an existing **4.7.2 standard** executable and open `project.godot`.
 **Motion on/off** reduces decorative animation. Every action button is at least
 48 logical pixels high. Touch and mouse are supported. Android is portrait-only;
 keyboard users can Tab into the meadow and use arrow keys to select any plot.
-the desktop window is a development preview, not a finished desktop product.
+The desktop window is a development preview, not a finished desktop product.
 There is no monetisation, account, advertising, analytics, or network service.
 
 ## Verify a clean checkout
@@ -115,7 +115,12 @@ Sunshine holds at most five charges and replenishes one every four world ticks;
 each collected charge gives two coins. These are deliberately fast prototype
 numbers, not production balancing.
 
-Save schema **v1** lives in `user://paradise.json`. Purchases, collection, pause,
+Tending a completed building gives **+25% income for ten minutes** and 25% faster
+familiarity. Refreshing resets its timer, never stacks the multiplier. Quarter-coin
+remainders are retained exactly; tending is optional and also expires offline.
+
+Save schema **v2** lives in `user://paradise.json`; v1 saves migrate automatically
+with their coins/buildings intact and no active tending. Purchases, collection, pause,
 exit, and a ten-second autosave persist state. Writes use a temporary file,
 flush, and rename; the previous valid save remains as `.bak`. Schema, ranges,
 types, plot counts, and building identifiers are checked before loading.

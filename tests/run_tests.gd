@@ -29,6 +29,8 @@ func _initialize() -> void:
 	test_save_validation()
 	test_save_files_and_recovery()
 	test_backup_validation_does_not_replay()
+	test_optional_tending()
+	test_tending_save_migration()
 	var args := OS.get_cmdline_user_args()
 	if args.size() == 3 and args[0] == "--android-snapshots":
 		test_android_offline_snapshot(args[1], args[2])
@@ -111,6 +113,77 @@ func test_build_transaction() -> void:
 	check(state.build("unknown", 1) != "", "unknown building is rejected")
 	check(state.build("cottage", -1) != "", "negative plot is rejected")
 	check(state.build("cottage", 6) != "", "outside plot is rejected")
+
+
+func test_optional_tending() -> void:
+	var state := State.new()
+	check(state.has_method("tend"), "Caretaker can tend completed buildings")
+	if not state.has_method("tend"):
+		return
+	check(state.call("tend", -1) != "", "tending rejects invalid plots")
+	check(state.call("tend", 0) != "", "tending rejects empty plots")
+	state.build("cottage", 0)
+	check(state.call("tend", 0) != "", "tending cannot bypass construction")
+	state.advance(74)
+	var before: int = state.coins
+	var age: int = state.buildings[0].age
+	check(state.call("tend", 0) == "", "finished cottage can be tended")
+	state.advance(4)
+	check(state.coins == before + 15, "quarter-coins accumulate to an exact 25 percent bonus")
+	check(state.buildings[0].age == age + 5, "tending accelerates familiarity by 25 percent")
+	state.advance(596)
+	check(state.coins == before + 2250, "tending lasts exactly six hundred productive ticks")
+	state.advance(1)
+	check(state.coins == before + 2253, "expired tending returns to ordinary idle income")
+	state.call("tend", 0)
+	state.advance(100)
+	check(state.call("tend", 0) == "", "tending can be refreshed")
+	check(state.buildings[0].tended == 600, "refresh resets duration rather than stacking")
+	before = state.coins
+	state.advance(4)
+	check(state.coins == before + 15, "refreshing never stacks income multipliers")
+
+
+func test_tending_save_migration() -> void:
+	var store := SaveStore.new()
+	var old_text := FileAccess.get_file_as_string("res://tests/fixtures/v1_meadow.json")
+	var migrated: Dictionary = store.decode(old_text, 1000)
+	check(migrated.error == "", "real v1 fixture migrates without losing progress")
+	if migrated.error != "":
+		return
+	check(migrated.state.coins == 321, "migration preserves existing coins")
+	check(migrated.state.buildings[0].get("tended", -1) == 0, "legacy buildings start untended")
+	check(
+		migrated.state.buildings[0].get("bonus_quarters", -1) == 0,
+		"legacy buildings start with no fractional bonus"
+	)
+	if not migrated.state.has_method("tend"):
+		return
+	migrated.state.tend(0)
+	migrated.state.advance(1)
+	var text: String = store.encode(migrated.state, 1001)
+	var payload: Dictionary = JSON.parse_string(text)
+	check(payload.version == 2, "new snapshots use version two")
+	var loaded: Dictionary = store.decode(text, 1602)
+	migrated.state.advance(601)
+	check(loaded.error == "", "tended save validates")
+	if loaded.error == "":
+		check(
+			loaded.state.buildings == migrated.state.buildings,
+			"offline catch-up preserves tending expiry and fractional income"
+		)
+		check(
+			loaded.state.coins == migrated.state.coins, "offline tending matches foreground coins"
+		)
+	payload.state.buildings[0].tended = 601
+	check(
+		store.decode(JSON.stringify(payload), 1001).error != "", "invalid tending duration rejected"
+	)
+	payload.state.buildings[0].tended = 0
+	payload.state.buildings[0].bonus_quarters = 4
+	check(
+		store.decode(JSON.stringify(payload), 1001).error != "", "invalid fractional bonus rejected"
+	)
 
 
 func test_construction_growth_and_income() -> void:

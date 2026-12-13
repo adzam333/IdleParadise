@@ -2,6 +2,7 @@ class_name ParadiseState
 extends RefCounted
 
 const Catalog = preload("res://scripts/catalog.gd")
+const TEND_SECONDS: int = 600
 
 var coins: int = 55
 var elapsed: int = 0
@@ -24,7 +25,14 @@ func build(kind: String, plot: int) -> String:
 	if coins < price:
 		return "Not enough coins yet."
 	coins -= price
-	buildings[plot] = {"kind": kind, "level": 1, "age": 0, "remaining": Catalog.LINES[kind].seconds}
+	buildings[plot] = {
+		"kind": kind,
+		"level": 1,
+		"age": 0,
+		"remaining": Catalog.LINES[kind].seconds,
+		"tended": 0,
+		"bonus_quarters": 0,
+	}
 	return ""
 
 
@@ -65,7 +73,14 @@ func advance(seconds: int) -> void:
 				building.remaining -= 1
 				continue
 			building.age += 1
+			if building.tended > 0 and elapsed % 4 == 0:
+				building.age += 1
 			coins += income(plot)
+			if building.tended > 0:
+				building.bonus_quarters += income(plot)
+				coins += floori(float(building.bonus_quarters) / 4)
+				building.bonus_quarters %= 4
+				building.tended -= 1
 		if elapsed % 10 == 0:
 			coins += neighbour_pairs().size() * 3
 
@@ -115,6 +130,15 @@ func upgrade(plot: int) -> String:
 func upgrade_cost(plot: int) -> int:
 	var building: Dictionary = buildings[plot]
 	return int(Catalog.LINES[building.kind].cost) * (int(building.level) + 1)
+
+
+func tend(plot: int) -> String:
+	if plot < 0 or plot >= buildings.size():
+		return "Choose a meadow plot."
+	if stage(plot) == 0:
+		return "Wait for a finished building."
+	buildings[plot].tended = TEND_SECONDS
+	return ""
 
 
 func collect_sunshine() -> int:

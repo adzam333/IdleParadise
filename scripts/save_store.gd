@@ -3,7 +3,7 @@ extends RefCounted
 
 const State = preload("res://scripts/game_state.gd")
 const Catalog = preload("res://scripts/catalog.gd")
-const VERSION: int = 1
+const VERSION: int = 2
 const MAX_OFFLINE: int = 8 * 60 * 60
 const DEFAULT_PATH: String = "user://paradise.json"
 
@@ -34,12 +34,12 @@ func decode(text: String, now: int) -> Dictionary:
 	var payload: Variant = parser.data
 	if not payload is Dictionary:
 		return {"error": "Save root must be an object."}
-	if payload.get("version") != VERSION:
+	if payload.get("version") != 1 and payload.get("version") != VERSION:
 		return {"error": "Unsupported save version. Original file was kept."}
 	if not _whole(payload.get("saved_at"), 0, 4102444800):
 		return {"error": "Save timestamp is invalid."}
 	var data: Variant = payload.get("state")
-	var problem := _validate_state(data)
+	var problem := _validate_state(data, int(payload.version))
 	if not problem.is_empty():
 		return {"error": problem}
 	var state := State.new()
@@ -60,6 +60,9 @@ func decode(text: String, now: int) -> Dictionary:
 						"level": int(building.level),
 						"age": int(building.age),
 						"remaining": int(building.remaining),
+						"tended": int(building.tended) if payload.version >= 2 else 0,
+						"bonus_quarters":
+						int(building.bonus_quarters) if payload.version >= 2 else 0,
 					}
 				)
 			)
@@ -75,7 +78,7 @@ func decode(text: String, now: int) -> Dictionary:
 	}
 
 
-func _validate_state(data: Variant) -> String:
+func _validate_state(data: Variant, version: int) -> String:
 	if not data is Dictionary:
 		return "Save has no game state."
 	if not _whole(data.get("coins"), 0, 9000000000000):
@@ -88,21 +91,35 @@ func _validate_state(data: Variant) -> String:
 	if not buildings is Array or buildings.size() != Catalog.PLOT_COUNT:
 		return "Save must contain six meadow plots."
 	for building: Variant in buildings:
-		if not building is Dictionary:
-			return "Saved building must be an object."
-		if building.is_empty():
-			continue
-		var kind: Variant = building.get("kind")
-		if not kind is String or not Catalog.LINES.has(kind):
-			return "Saved building type is unknown."
-		if not _whole(building.get("level"), 1, Catalog.MAX_LEVEL):
-			return "Saved building level is invalid."
-		if not _whole(building.get("age"), 0, 4102444800):
-			return "Saved building age is invalid."
-		if not _whole(building.get("remaining"), 0, int(Catalog.LINES[kind].seconds)):
-			return "Saved construction time is invalid."
-		if building.remaining > 0 and building.age != 0:
-			return "Unfinished buildings cannot already have grown."
+		var problem := _validate_building(building, version)
+		if not problem.is_empty():
+			return problem
+	return ""
+
+
+func _validate_building(building: Variant, version: int) -> String:
+	if not building is Dictionary:
+		return "Saved building must be an object."
+	if building.is_empty():
+		return ""
+	var kind: Variant = building.get("kind")
+	if not kind is String or not Catalog.LINES.has(kind):
+		return "Saved building type is unknown."
+	if not _whole(building.get("level"), 1, Catalog.MAX_LEVEL):
+		return "Saved building level is invalid."
+	if not _whole(building.get("age"), 0, 4102444800):
+		return "Saved building age is invalid."
+	if not _whole(building.get("remaining"), 0, int(Catalog.LINES[kind].seconds)):
+		return "Saved construction time is invalid."
+	if building.remaining > 0 and building.age != 0:
+		return "Unfinished buildings cannot already have grown."
+	if version >= 2:
+		if not _whole(building.get("tended"), 0, State.TEND_SECONDS):
+			return "Saved tending time is invalid."
+		if not _whole(building.get("bonus_quarters"), 0, 3):
+			return "Saved fractional income is invalid."
+		if building.remaining > 0 and building.tended > 0:
+			return "Unfinished buildings cannot be tended."
 	return ""
 
 
