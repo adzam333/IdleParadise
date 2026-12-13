@@ -1,0 +1,17 @@
+{
+  "assets/icon.svg": {
+    "license": "CC0-1.0",
+    "source": "Original Idle Paradise icon drawn for this repository.",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "scripts/pixel_art.gd": {
+    "license": "CC0-1.0",
+    "source": "Original Idle Paradise pixel sprites and 48-colour palette. Artwork CC0; source implementation MIT.",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "scripts/meadow.gd": {
+    "license": "CC0-1.0",
+    "source": "Original Idle Paradise 16x16 meadow tiles, map composition and animation. Artwork CC0; source implementation MIT.",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  }
+}

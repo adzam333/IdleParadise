@@ -25,8 +25,10 @@ to an existing **4.7.2 standard** executable and open `project.godot`.
    **Honey Bakery**.
 4. Put a garden next to a cottage: a neighbour walks over to water the flowers,
    earning three extra coins every ten seconds per adjacent pair.
-5. Tap an existing building to upgrade its income. Collect replenishing
-   **Sunshine** for active play. Six plots, three visual stages per line,
+5. Tap the ground to walk your **Caretaker**. Tap a completed building, or use
+   **Walk & tend**, to walk to its door and tend it. The short watering gesture
+   grants +25% income for ten minutes; refreshing never stacks. Upgrading is a
+   separate action in the bottom card. Six plots, three visual stages per line,
    and three income levels per building are available. Each line has a two-copy
    limit so early buildings cannot fill every plot and block later progression.
 
@@ -45,7 +47,8 @@ python3 -m venv .tools/venv
 bash tools/check.sh
 ```
 
-`check.sh` imports the project, runs native GDScript gameplay/save tests, drives
+`check.sh` imports the project, runs native GDScript gameplay/save/Caretaker tests,
+rejects missing or non-CC0 artwork licences, drives
 the actual main scene with mouse/touch input, launches the game headlessly,
 and checks GDScript lint/format. It fails on Godot script errors even when the
 engine returns exit status zero. No .NET or third-party Godot test plugin is
@@ -111,8 +114,8 @@ starts building age and production. Growth takes effect on its exact threshold
 tick. Neighbours use orthogonal adjacency in the logical three-column grid,
 not visual proximity or diagonal adjacency. A completed pair can award its
 bonus on a construction-completion tick if the world clock is divisible by ten.
-Sunshine holds at most five charges and replenishes one every four world ticks;
-each collected charge gives two coins. These are deliberately fast prototype
+Legacy sunshine charges remain in migrated state, but the Caretaker replaces
+the collection button. These are deliberately fast prototype
 numbers, not production balancing.
 
 Tending a completed building gives **+25% income for ten minutes** and 25% faster
@@ -142,7 +145,9 @@ Android pause/resume also catches up without advancing the foreground loop twice
 - `scripts/game_state.gd`: deterministic rules and transactions.
 - `scripts/save_store.gd`: schema validation, file I/O, recovery, catch-up.
 - `scripts/main.gd`: portrait controls, input, lifecycle, autosave.
-- `scripts/meadow.gd`: original procedural art and decorative/shared animation.
+- `scripts/meadow.gd`: full-screen 16x16-tile world, input and shared animation.
+- `scripts/pixel_art.gd`: original pixel building kit and 48-colour palette.
+- `scripts/caretaker.gd`: frame-rate-independent walking and interruptible tending.
 - `tests/`: native model tests and real-scene input smoke.
 - `tools/`: local engine bootstrap, checks, Android export.
 
@@ -153,7 +158,10 @@ or third-party asset dependency.
 ## Artwork and licences
 
 Every meadow, building, flower, villager, and animation is originally drawn in
-GDScript for this project. **The original visual artwork is dedicated to CC0 1.0**
+GDScript for this project, on a native pixel grid with integer scaling.
+`art_licenses.json` records per-file provenance; content checks cover all files
+under `assets/` (excluding generated `.import` metadata) and both art scripts.
+**The original visual artwork is dedicated to CC0 1.0**
 ([legal text](https://creativecommons.org/publicdomain/zero/1.0/legalcode)).
 The source code is MIT licensed; see `LICENSE`. No downloaded game-art pack,
 unlicensed sprite, or non-redistributable asset is committed. Godot and its

@@ -20,7 +20,7 @@ var _quest_label: Label
 var _detail_label: Label
 var _growth_bar: ProgressBar
 var _build_button: Button
-var _sun_button: Button
+var _tend_button: Button
 var _line_buttons: Dictionary = {}
 var _status_label: Label
 var _motion_button: Button
@@ -52,7 +52,14 @@ func _build_ui() -> void:
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(backdrop)
+	meadow = Meadow.new()
+	meadow.state = state
+	meadow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	meadow.plot_selected.connect(_select_plot)
+	meadow.tend_requested.connect(_on_tended)
+	add_child(meadow)
 	var margin := MarginContainer.new()
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for edge: String in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + edge, 16)
@@ -60,24 +67,26 @@ func _build_ui() -> void:
 	_apply_safe_area(margin)
 	get_viewport().size_changed.connect(_apply_safe_area.bind(margin))
 	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_theme_constant_override("separation", 8)
 	margin.add_child(column)
+	var header := _card(column)
 	var title_row := HBoxContainer.new()
-	title_row.custom_minimum_size.y = 58
-	column.add_child(title_row)
+	title_row.custom_minimum_size.y = 48
+	header.add_child(title_row)
 	var titles := VBoxContainer.new()
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	titles.add_theme_constant_override("separation", 0)
 	title_row.add_child(titles)
-	titles.add_child(_label("A LITTLE MEADOW, A LOT OF POSSIBILITY", 10, MUTED))
-	titles.add_child(_label("Idle Paradise", 29, INK))
+	titles.add_child(_label("THE MEADOW  /  EARLY SPRING", 10, MUTED))
+	titles.add_child(_label("Idle Paradise", 25, INK))
 	_motion_button = _button("Motion\non", 48)
 	_motion_button.tooltip_text = "Toggle reduced motion"
 	_motion_button.pressed.connect(_toggle_motion)
 	title_row.add_child(_motion_button)
 	var stats := HBoxContainer.new()
-	stats.custom_minimum_size.y = 40
-	column.add_child(stats)
+	stats.custom_minimum_size.y = 30
+	header.add_child(stats)
 	_coins_label = _label("", 24, INK)
 	_coins_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stats.add_child(_coins_label)
@@ -85,25 +94,27 @@ func _build_ui() -> void:
 	stats.add_child(_income_label)
 	_quest_label = _label("", 13, INK)
 	_quest_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_quest_label.custom_minimum_size.y = 44
-	column.add_child(_quest_label)
-	meadow = Meadow.new()
-	meadow.state = state
-	meadow.plot_selected.connect(_select_plot)
-	column.add_child(meadow)
+	_quest_label.custom_minimum_size.y = 36
+	header.add_child(_quest_label)
+	var clearing := Control.new()
+	clearing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clearing.custom_minimum_size.y = 300
+	clearing.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(clearing)
+	var dock := _card(column)
 	_detail_label = _label("", 14, INK)
 	_detail_label.custom_minimum_size.y = 42
 	_detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(_detail_label)
+	dock.add_child(_detail_label)
 	_growth_bar = ProgressBar.new()
 	_growth_bar.custom_minimum_size.y = 5
 	_growth_bar.show_percentage = false
 	_growth_bar.add_theme_stylebox_override("background", _style(Color("#d9e3cb"), 4))
 	_growth_bar.add_theme_stylebox_override("fill", _style(Color("#81ac89"), 4))
-	column.add_child(_growth_bar)
+	dock.add_child(_growth_bar)
 	var lines := HBoxContainer.new()
 	lines.add_theme_constant_override("separation", 8)
-	column.add_child(lines)
+	dock.add_child(lines)
 	for kind: String in Catalog.ORDER:
 		var button := _button("", 60)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -112,19 +123,37 @@ func _build_ui() -> void:
 		_line_buttons[kind] = button
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 8)
-	column.add_child(actions)
+	dock.add_child(actions)
 	_build_button = _button("", 54, Color("#3f7861"), Color("#fff9e9"))
 	_build_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_build_button.pressed.connect(_build_or_upgrade)
 	actions.add_child(_build_button)
-	_sun_button = _button("", 54, Color("#f4d988"), INK)
-	_sun_button.custom_minimum_size.x = 112
-	_sun_button.pressed.connect(_collect)
-	actions.add_child(_sun_button)
+	_tend_button = _button("", 54, Color("#f4d988"), INK)
+	_tend_button.custom_minimum_size.x = 112
+	_tend_button.pressed.connect(meadow.walk_to_selected)
+	actions.add_child(_tend_button)
 	_status_label = _label("", 11, MUTED)
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status_label.custom_minimum_size.y = 30
-	column.add_child(_status_label)
+	dock.add_child(_status_label)
+	_motion_button.focus_next = meadow.get_path()
+	meadow.focus_previous = _motion_button.get_path()
+	meadow.focus_next = _line_buttons.cottage.get_path()
+
+
+func _card(parent: Control) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	var background := _style(CREAM, 2)
+	background.set_border_width_all(2)
+	background.border_color = Color("#c39a68")
+	background.content_margin_top = 8
+	background.content_margin_bottom = 8
+	panel.add_theme_stylebox_override("panel", background)
+	parent.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 6)
+	panel.add_child(column)
+	return column
 
 
 func _apply_safe_area(margin: MarginContainer) -> void:
@@ -182,6 +211,7 @@ func _suspend() -> void:
 	if _suspended_at > 0:
 		return
 	_suspended_at = _now()
+	meadow.set_process(false)
 	_save()
 
 
@@ -191,6 +221,7 @@ func _resume() -> void:
 	var seconds: int = clampi(_now() - _suspended_at, 0, SaveStore.MAX_OFFLINE)
 	state.advance(seconds)
 	_suspended_at = 0
+	meadow.set_process(true)
 	_save()
 	_refresh()
 
@@ -268,9 +299,9 @@ func _build_or_upgrade() -> void:
 	_refresh()
 
 
-func _collect() -> void:
-	var reward := state.collect_sunshine()
-	_notice("+%d coins from sunshine. It regrows while you play." % reward)
+func _on_tended(plot: int) -> void:
+	var problem := state.tend(plot)
+	_notice(problem if not problem.is_empty() else "Tended with care! +25% income for ten minutes.")
 	_save()
 	_refresh()
 
@@ -310,10 +341,15 @@ func _refresh() -> void:
 		button.disabled = not unlocked
 		button.tooltip_text = Catalog.LINES[kind].hint
 		button.add_theme_stylebox_override(
-			"normal", _style(Color("#f7e6b8") if kind == selected_kind else CREAM, 12)
+			"normal", _style(Color("#f7e6b8") if kind == selected_kind else CREAM, 2)
 		)
-	_sun_button.text = "Sunshine\n+%d coins" % (state.sunshine * 2)
-	_sun_button.disabled = state.sunshine == 0
+	var tended: int = int(state.buildings[selected_plot].get("tended", 0))
+	_tend_button.text = (
+		"Tended +25%%\n%dm %02ds" % [tended / 60, tended % 60]
+		if tended > 0
+		else "Walk & tend\n+25% / 10 min"
+	)
+	_tend_button.disabled = state.stage(selected_plot) == 0
 	meadow.selected = selected_plot
 	meadow.sync()
 	if _save_blocked:
@@ -400,12 +436,14 @@ func _button(
 	button.add_theme_color_override("font_color", foreground)
 	button.add_theme_color_override("font_hover_color", foreground)
 	button.add_theme_color_override("font_pressed_color", foreground)
+	button.add_theme_color_override("font_focus_color", foreground)
+	button.add_theme_color_override("font_hover_pressed_color", foreground)
 	button.add_theme_color_override("font_disabled_color", Color("#879183"))
-	button.add_theme_stylebox_override("normal", _style(background, 12))
-	button.add_theme_stylebox_override("hover", _style(background.lightened(0.06), 12))
-	button.add_theme_stylebox_override("pressed", _style(background.darkened(0.08), 12))
-	button.add_theme_stylebox_override("disabled", _style(Color("#dce4d0"), 12))
-	var focus := _style(Color.TRANSPARENT, 12)
+	button.add_theme_stylebox_override("normal", _style(background, 2))
+	button.add_theme_stylebox_override("hover", _style(background.lightened(0.06), 2))
+	button.add_theme_stylebox_override("pressed", _style(background.darkened(0.08), 2))
+	button.add_theme_stylebox_override("disabled", _style(Color("#dce4d0"), 2))
+	var focus := _style(Color.TRANSPARENT, 2)
 	focus.set_border_width_all(2)
 	focus.border_color = Color("#d6ab57")
 	button.add_theme_stylebox_override("focus", focus)

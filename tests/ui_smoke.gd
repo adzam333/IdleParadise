@@ -60,6 +60,11 @@ func _run() -> void:
 	game._resume()
 	check(game.state.elapsed == resumed_at + 1, "duplicate resume does not add simulation ticks")
 	check(game.state.coins == 55, "main scene starts with a playable new meadow")
+	check(
+		game.meadow.get_global_rect().size == Vector2(root.size),
+		"pixel world fills the portrait behind the HUD"
+	)
+	check(game.meadow.has_method("walk_to_selected"), "world supports Caretaker tending")
 	game._motion_button.grab_focus()
 	await _key(KEY_TAB)
 	check(game.meadow.has_focus(), "meadow is reachable in the keyboard tab order")
@@ -78,7 +83,7 @@ func _run() -> void:
 	check(not game.meadow.has_focus(), "tab can leave the meadow for action controls")
 	check(not game._build_button.disabled, "first construction action is enabled")
 	check(game._line_buttons.garden.disabled, "locked line is visibly disabled")
-	check(game._sun_button.size.y >= 48, "sunshine touch target meets 48px minimum")
+	check(game._tend_button.size.y >= 48, "tending touch target meets 48px minimum")
 	check(game._build_button.size.y >= 48, "build touch target meets 48px minimum")
 	check(
 		game._status_label.get_global_rect().end.y <= root.size.y, "portrait controls fit viewport"
@@ -111,8 +116,12 @@ func _run() -> void:
 	await _click(game._build_button)
 	check(game.state.buildings[4].get("level", 0) == 2, "same action upgrades an existing building")
 	var before: int = game.state.coins
-	await _click(game._sun_button)
-	check(game.state.coins == before + 10, "sunshine button grants exactly stored charges")
+	await _click(game._tend_button)
+	check(game.state.coins == before, "walking to tend never instantly grants coins")
+	check(game.state.buildings[4].tended == 0, "distant tending waits for arrival")
+	game.meadow._process(20)
+	check(game.state.buildings[4].tended == 600, "Caretaker arrival and gesture tend the building")
+	check("+25%" in game._tend_button.text, "active tending bonus is visible")
 	await _click(game._motion_button)
 	check(game.meadow.reduced_motion, "reduced-motion control works")
 	await _click(game._motion_button)
@@ -132,7 +141,7 @@ func _run() -> void:
 	damaged.close()
 	game._restore()
 	check(game._save_blocked, "recovered game keeps original save protected")
-	game._collect()
+	game._on_tended(4)
 	check(
 		"Saving paused" in game._status_label.text,
 		"save recovery warning stays visible after gameplay actions"
