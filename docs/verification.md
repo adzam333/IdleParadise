@@ -141,11 +141,11 @@ recompilation warning; rendering continued successfully.
 
 ## Scope and remaining validation
 
-This is a verified prototype, not a store-ready release. No physical Android
+This remains a verified prototype, not a store-ready release. No physical Android
 phone, sustained FPS/thermal/battery benchmark, accessibility-service audit,
-or distribution signing has been tested. The other five eras, additional
-building lines, audio, cloud saves, monetisation, and other platform exports
-are intentionally not implemented.
+or distribution signing has been tested. The seven-line Era 1 expansion is
+described below. The other five eras, audio, cloud saves, monetisation, and other
+platform exports are intentionally not implemented.
 
 To repeat the device checks, install the documented SDK prerequisites and
 either connect an ARM64 Android phone with debugging enabled or create an
@@ -195,3 +195,143 @@ To regenerate those test-only snapshots, run:
 ```sh
 bash tools/godot.sh --headless --path . --script tests/android_fixtures.gd
 ```
+
+## Follow-up: expanded Era 1 and organic village
+
+The playable roster now contains Cottage, Garden & Well, Honey Bakery,
+Woodcutter, Forager, Windmill and Tavern, each with three growth stages.
+Land purchases extend the six starting plots to nine, twelve and fifteen.
+Firewood delivery, flour delivery and tavern gatherings join shared gardening;
+their deterministic rewards continue while their participants are offscreen.
+Save schema v3 preserves purchased land and migrates v1/v2 without granting
+free plots or losing existing tending time.
+
+The meadow uses the actual gap between the HUD panels, including its lower
+third on tall displays. Plots are now placed in staggered clusters with varied
+spacing and winding footpaths. The internal adjacency grid is unchanged.
+Every line has a unique emblem: heart, watering can, pretzel, axe, berries,
+wheat or mug. The bakery has an enlarged pretzel board from its first stage.
+All art remains original and covered by the per-file CC0 ledger.
+
+### Red / green and regression evidence
+
+| Behaviour | Observed red | Final green |
+| --- | --- | --- |
+| Seven-line roster and land expansion | 2 failing Era assertions | 49 Era assertions, including migration and shared scenes |
+| Era 1 pacing | Idle 41:34, active 33:28; active exceeded 32 minutes | Idle 41:34, active 31:28 |
+| Organic placement | 2 failing UI assertions for uniform placement | 436 UI assertions |
+| Unique building emblems | All seven required emblems missing | Content runner passes coverage, uniqueness and bitmap checks |
+
+The pacing change adds one extra familiarity tick every third tended world
+second instead of every fourth; the income bonus stays at +25%. Completion
+means one of each line at stage 3 and level 3, not every land purchase, duplicate
+building or all six eras. The active bot uses the real Caretaker controller's
+travel/gesture timing on fixed reference positions, without free coins or
+instant movement. These are reproducible simulation targets, not a measured
+human playtest or a pathfinding benchmark.
+
+Two further regressions were caught and fixed in separate commits:
+
+- Paging a partially filled fifteen-plot meadow selected plot 3 instead of
+  returning to plot 0. The final page now wraps explicitly to the first plot.
+- Real Android catalogue swipes were unreliable, so a large More button was
+  added. A regression then showed that a fixed scroll distance could skip a
+  partially visible Forager button. Paging now uses actual button bounds.
+
+Actual-scene tests exercise all seven building buttons and purchased clearings.
+At physical sizes 480 x 854, 1080 x 2400 and 1800 x 2400, every purchased plot's
+reserved art bounds, including chimney/smoke, stay inside the clearing and
+outside the HUD. Plot touch regions do not overlap; keyboard navigation
+reaches the plots across pages.
+
+Final `bash tools/check.sh` exited **0**:
+
+```text
+PASS: 120 assertions
+CARETAKER PASS
+ERA PASS: 49 assertions
+PACING idle: 41:34; active: 31:28
+CONTENT PASS: 3 licensed art files
+UI PASS: 436 assertions
+Success: no problems found
+15 files would be left unchanged
+```
+
+This includes headless import and main-scene launch, all native runners, lint,
+format and Python syntax checks. The final rendered macOS smoke run also passed:
+
+```text
+OpenGL API 4.1 Metal - 90.5 - Compatibility - Using Device: Apple - Apple M4
+UI PASS: 438 assertions
+```
+
+The two additional rendered assertions verify screenshot writes.
+
+### Android replay, input and visual evidence
+
+The final debug APK was exported, installed and launched on ARM64 Android
+15/API 35 at 1080 x 2400. Every Android command explicitly targeted the test
+emulator `emulator-5580`, not the user's separate `emulator-5560`.
+The shared `.tools/android-sdk` remains in place.
+
+Actual Android save snapshots were replayed through the native model:
+
+| Scenario | Offline time | Exact coin delta | Native runner |
+| --- | ---: | ---: | --- |
+| Existing v2 save migrated to v3 | 797 seconds | 35,511 | 127 assertions pass |
+| Expanded Era 1 save | 13 seconds | 1,846 | 127 assertions pass |
+
+Real taps built and tended a Forager, with the save recording `tended: 598`
+and `bonus_quarters: 2`, and purchased land that persisted twelve plots.
+After the organic-layout/sign update, a real bakery tap selected the correct
+plot and completed travel/tending; a later save still had 441 tended seconds.
+The final filtered logcat contained no script errors or Android runtime crashes.
+
+Additional captures under ignored `build/`:
+
+| File | Evidence |
+| --- | --- |
+| `android-era-village.png` | Complete seven-line village before organic-placement feedback |
+| `android-era-tending.png` | Real Forager tending gesture |
+| `android-era-more.png` | Real catalogue paging |
+| `android-era-new-land.png` | Purchased clearing |
+| `android-organic-village.png` | Final staggered clusters, winding paths and seven signs |
+| `android-organic-bakery.png` | Real bakery selection and Caretaker walking toward its pretzel sign |
+
+The populated village captures are actual Android renders of reproducible
+model-generated fixtures, not a claim of real-time player progression.
+`android-organic-bakery.png` shows walking, not the tending gesture itself.
+The APK remains at `build/idle-paradise-debug.apk`; generated Android scene
+snapshots, screenshots, logs and toolchains are not committed or exported as
+game content.
+Movement is still direct travel, not collision-aware pathfinding.
+
+### Focused follow-up commits
+
+The implementation and earlier evidence commits, in order, are:
+
+```text
+9b141d7 Improve contrast of small meadow labels
+a4a3e02 Scale safe-area insets to the current logical viewport
+4dfd793 Preserve foreground time remainder across application pauses
+762dac3 Make every meadow plot keyboard accessible
+61eb9ee Validate backup saves without replaying offline time
+f5dee58 Add deterministic tending bonuses and migrate v1 saves
+39493e4 Add interruptible Caretaker walking and tending gestures
+34fca04 Bring the meadow to life with original pixel art and a tending hero
+068808d Fill Android displays without sacrificing integer pixel scaling
+2df411f Record Android pixel-pass evidence and reproducible scene fixtures
+d99a007 Add the seven-line Era 1 economy and purchasable land
+108e13c Open new clearings and keep all plot artwork clear of the HUD
+84e359c Add animated firewood, flour, and tavern neighbour routines
+f3a438e Give every Era 1 line its own evolving pixel-art silhouette
+12b458d Tune tended growth against executable Era 1 pacing targets
+6db77f7 Wrap partial clearings back to the first plot
+543272e Make every building reachable with a large catalogue paging button
+a442810 Keep the campfire clear of plots and add a complete Era 1 scene fixture
+94d5cb7 Arrange meadow plots in staggered clusters with winding footpaths
+32e7d2d Add a unique sign to every building and a large bakery pretzel
+```
+
+This report is recorded in a separate documentation commit. No implementation
+commits were squashed or rewritten.
