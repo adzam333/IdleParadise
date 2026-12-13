@@ -22,6 +22,31 @@ func _run() -> void:
 		var foreground: Color = label.get_theme_color("font_color")
 		var ratio: float = (_luminance(backdrop) + 0.05) / (_luminance(foreground) + 0.05)
 		check(ratio >= 4.5, "small income and save labels meet 4.5:1 text contrast")
+	check(
+		(
+			game._safe_area_margins(
+				Rect2i(100, 150, 1600, 2100), Vector2i(1800, 2400), Vector2(640.5, 854)
+			)
+			== Vector4i(36, 54, 36, 54)
+		),
+		"wide portrait insets use the expanded logical viewport on all edges"
+	)
+	check(
+		(
+			game._safe_area_margins(
+				Rect2i(0, 150, 1080, 2100), Vector2i(1080, 2400), Vector2(480, 1066.67)
+			)
+			== Vector4i(16, 67, 16, 67)
+		),
+		"tall portrait retains correct physical-to-logical insets"
+	)
+	check(
+		(
+			game._safe_area_margins(Rect2i(), Vector2i(), Vector2(480, 854))
+			== Vector4i(16, 16, 16, 16)
+		),
+		"unavailable display geometry retains minimum padding"
+	)
 	check(game.state.coins == 55, "main scene starts with a playable new meadow")
 	check(not game._build_button.disabled, "first construction action is enabled")
 	check(game._line_buttons.garden.disabled, "locked line is visibly disabled")

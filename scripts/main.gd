@@ -58,6 +58,7 @@ func _build_ui() -> void:
 		margin.add_theme_constant_override("margin_" + edge, 16)
 	add_child(margin)
 	_apply_safe_area(margin)
+	get_viewport().size_changed.connect(_apply_safe_area.bind(margin))
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
 	margin.add_child(column)
@@ -131,12 +132,21 @@ func _apply_safe_area(margin: MarginContainer) -> void:
 		return
 	var safe: Rect2i = DisplayServer.get_display_safe_area()
 	var screen: Vector2i = DisplayServer.screen_get_size()
+	var insets := _safe_area_margins(safe, screen, get_viewport_rect().size)
+	for index: int in 4:
+		var edge: String = ["left", "top", "right", "bottom"][index]
+		margin.add_theme_constant_override("margin_" + edge, insets[index])
+
+
+static func _safe_area_margins(safe: Rect2i, screen: Vector2i, logical_size: Vector2) -> Vector4i:
 	if screen.x <= 0 or safe.size.x <= 0:
-		return
-	var ratio: float = 480.0 / screen.x
-	margin.add_theme_constant_override("margin_top", maxi(16, ceili(safe.position.y * ratio)))
-	margin.add_theme_constant_override(
-		"margin_bottom", maxi(16, ceili((screen.y - safe.end.y) * ratio))
+		return Vector4i(16, 16, 16, 16)
+	var ratio: float = logical_size.x / screen.x
+	return Vector4i(
+		maxi(16, ceili(safe.position.x * ratio)),
+		maxi(16, ceili(safe.position.y * ratio)),
+		maxi(16, ceili((screen.x - safe.end.x) * ratio)),
+		maxi(16, ceili((screen.y - safe.end.y) * ratio))
 	)
 
 
