@@ -47,6 +47,18 @@ func _run() -> void:
 		),
 		"unavailable display geometry retains minimum padding"
 	)
+	game._process(0.75)
+	game._suspend()
+	game._resume()
+	check(is_equal_approx(game._fraction, 0.75), "resume preserves accumulated foreground time")
+	var resumed_at: int = game.state.elapsed
+	game._process(0.25)
+	check(
+		game.state.elapsed == resumed_at + 1,
+		"foreground fractions across a pause complete one tick"
+	)
+	game._resume()
+	check(game.state.elapsed == resumed_at + 1, "duplicate resume does not add simulation ticks")
 	check(game.state.coins == 55, "main scene starts with a playable new meadow")
 	check(not game._build_button.disabled, "first construction action is enabled")
 	check(game._line_buttons.garden.disabled, "locked line is visibly disabled")

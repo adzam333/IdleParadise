@@ -191,7 +191,6 @@ func _resume() -> void:
 	var seconds: int = clampi(_now() - _suspended_at, 0, SaveStore.MAX_OFFLINE)
 	state.advance(seconds)
 	_suspended_at = 0
-	_fraction = 0
 	_save()
 	_refresh()
 
