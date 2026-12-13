@@ -64,6 +64,16 @@ func _run() -> void:
 		game.meadow.get_global_rect().size == Vector2(root.size),
 		"pixel world fills the portrait behind the HUD"
 	)
+	check(game.has_method("_pixel_viewport_size"), "integer pixel viewport adapts to device size")
+	if game.has_method("_pixel_viewport_size"):
+		check(
+			game._pixel_viewport_size(Vector2i(1080, 2400)) == Vector2i(540, 1200),
+			"1080 portrait uses the entire screen at integer two-times UI scale"
+		)
+		check(
+			game._pixel_viewport_size(Vector2i(480, 854)) == Vector2i(480, 854),
+			"desktop reference keeps its original scale"
+		)
 	check(game.meadow.has_method("walk_to_selected"), "world supports Caretaker tending")
 	game._motion_button.grab_focus()
 	await _key(KEY_TAB)

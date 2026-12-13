@@ -25,7 +25,7 @@ func _ready() -> void:
 	focus_exited.connect(queue_redraw)
 	tooltip_text = "Tap to walk or tend. Arrow keys select plots; Tab reaches the actions."
 	_art = Art.new(self)
-	hero.position = Vector2(size.x / 4, 270)
+	hero.position = _campfire_position() + Vector2(16, 5)
 	hero.target = hero.position
 	hero.tended.connect(func(plot: int) -> void: tend_requested.emit(plot))
 
@@ -52,7 +52,14 @@ func sync() -> void:
 
 
 func centre(plot: int) -> Vector2:
-	return Vector2(size.x / (2 * PIXEL_SCALE) + (plot % 3 - 1) * 72, 142 + floori(plot / 3.0) * 82)
+	var spacing: float = clampf(size.y / PIXEL_SCALE - 345, 82, 132)
+	return Vector2(
+		size.x / (2 * PIXEL_SCALE) + (plot % 3 - 1) * 72, 170 + floori(plot / 3.0) * spacing
+	)
+
+
+func _campfire_position() -> Vector2:
+	return Vector2(size.x / (2 * PIXEL_SCALE), centre(3).y + 38)
 
 
 func plot_screen_position(plot: int) -> Vector2:
@@ -150,29 +157,33 @@ func _draw_land(frame: int) -> void:
 	_art.box(middle - 5, 68, 11, world.y - 68, "path_dark")
 	_art.box(middle - 4, 68, 9, world.y - 68, "path")
 	for row: int in ceili(state.buildings.size() / 3.0):
-		var y: int = 154 + row * 82
+		var y: int = int(centre(row * 3).y) + 12
 		_art.box(27, y, world.x - 49, 11, "path_dark")
 		_art.box(27, y, world.x - 49, 9, "path")
 		for pebble: int in 13:
 			_art.box(30 + pebble * 15, y + 3 + pebble % 3, 2, 1, "sand")
-	_art.box(0, 155, 28, 9, "bark")
+	var bridge_y: int = int(centre(0).y) + 12
+	_art.box(0, bridge_y + 1, 28, 9, "bark")
 	for plank: int in 7:
-		_art.box(plank * 4, 154, 3, 9, "plank")
-	_art.box(0, 153, 28, 2, "wood")
-	_art.box(0, 164, 28, 2, "wood")
+		_art.box(plank * 4, bridge_y, 3, 9, "plank")
+	_art.box(0, bridge_y - 1, 28, 2, "wood")
+	_art.box(0, bridge_y + 10, 28, 2, "wood")
 	for side: int in 2:
 		for index: int in range(0, ceili(world.y / 54)):
 			_art.tree(Vector2(8 if side == 0 else world.x - 4, index * 54 + 51), frame / 8)
 	for index: int in 6:
 		_art.tree(Vector2(25 + index * 43, 61 + index % 2 * 8), frame / 8)
-	_art.campfire(Vector2(middle, 277), frame)
-	_art.origin = Vector2(middle, 277)
+	_art.campfire(_campfire_position(), frame)
+	_art.origin = _campfire_position()
 	_art.box(-33, -3, 15, 6, "bark")
 	_art.box(-33, -4, 15, 4, "timber")
 	_art.box(20, -3, 15, 6, "bark")
 	_art.box(20, -4, 15, 4, "timber")
 	for index: int in 7:
-		_art.flower(Vector2(35 + index * 28, 290 + index % 3 * 5), "rose" if index % 2 else "cream")
+		_art.flower(
+			Vector2(35 + index * 28, _campfire_position().y + 14 + index % 3 * 5),
+			"rose" if index % 2 else "cream"
+		)
 
 
 func _draw_plot(plot: int, frame: int) -> void:

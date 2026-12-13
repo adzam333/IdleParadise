@@ -40,6 +40,8 @@ func _ready() -> void:
 	if _test_mode:
 		save_path = "user://smoke_%d.json" % OS.get_process_id()
 	get_tree().auto_accept_quit = false
+	_fit_pixel_viewport()
+	get_window().size_changed.connect(_fit_pixel_viewport)
 	_build_ui()
 	_restore()
 	_initialised = true
@@ -165,6 +167,17 @@ func _apply_safe_area(margin: MarginContainer) -> void:
 	for index: int in 4:
 		var edge: String = ["left", "top", "right", "bottom"][index]
 		margin.add_theme_constant_override("margin_" + edge, insets[index])
+
+
+static func _pixel_viewport_size(pixels: Vector2i) -> Vector2i:
+	var scale: int = maxi(1, floori(minf(pixels.x / 480.0, pixels.y / 854.0)))
+	return Vector2i(pixels.x / scale, pixels.y / scale)
+
+
+func _fit_pixel_viewport() -> void:
+	var logical: Vector2i = _pixel_viewport_size(get_window().size)
+	if get_window().content_scale_size != logical:
+		get_window().content_scale_size = logical
 
 
 static func _safe_area_margins(safe: Rect2i, screen: Vector2i, logical_size: Vector2) -> Vector4i:
