@@ -8,6 +8,17 @@ const State = preload("res://scripts/game_state.gd")
 const Hero = preload("res://scripts/caretaker.gd")
 const Art = preload("res://scripts/pixel_art.gd")
 const PIXEL_SCALE: int = 2
+const CLUSTER_OFFSETS: Array[Vector2] = [
+	Vector2(-8, 12),
+	Vector2(4, 0),
+	Vector2(8, 24),
+	Vector2(0, 0),
+	Vector2(-6, 14),
+	Vector2(-8, -8),
+	Vector2(-6, -12),
+	Vector2(6, -4),
+	Vector2(3, 0),
+]
 var state: State
 var selected: int = 0
 var clock: float = 0.0
@@ -60,9 +71,20 @@ func centre(plot: int) -> Vector2:
 	var rows: int = visible_capacity() / 3
 	var row: int = (plot % visible_capacity()) / 3
 	var spacing: float = (_play_area.size.y - 116) / maxi(rows - 1, 1)
+	var variation: Vector2 = CLUSTER_OFFSETS[plot % visible_capacity()]
+	if rows > 1:
+		var freedom: float = maxf(0, (spacing - 84) / 2)
+		variation.y = clampf(variation.y, -freedom, freedom)
+		if row == 0:
+			variation.y = absf(variation.y)
+		elif row == rows - 1:
+			variation.y = -absf(variation.y)
+	else:
+		variation.y = absf(variation.y)
+	var x: float = floorf(size.x / (2 * PIXEL_SCALE)) + (plot % 3 - 1) * 72 + variation.x
 	return Vector2(
-		floorf(size.x / (2 * PIXEL_SCALE)) + (plot % 3 - 1) * 72,
-		floorf(_play_area.position.y + 96 + row * spacing)
+		clampf(x, _play_area.position.x + 32, _play_area.end.x - 32),
+		floorf(_play_area.position.y + 96 + row * spacing + variation.y)
 	)
 
 
@@ -103,6 +125,13 @@ func plot_screen_position(plot: int) -> Vector2:
 	return global_position + centre(plot) * PIXEL_SCALE
 
 
+func plot_touch_rect(plot: int) -> Rect2:
+	return Rect2(
+		global_position + (centre(plot) - Vector2(30, 74)) * PIXEL_SCALE,
+		Vector2(60, 84) * PIXEL_SCALE
+	)
+
+
 func walk_to_selected() -> void:
 	hero.walk_to(centre(selected) + Vector2(0, 12), selected if state.stage(selected) > 0 else -1)
 
@@ -134,7 +163,7 @@ func _gui_input(event: InputEvent) -> void:
 	for plot: int in range(
 		visible_start(), mini(visible_start() + visible_capacity(), state.buildings.size())
 	):
-		if Rect2(centre(plot) - Vector2(30, 64), Vector2(60, 76)).has_point(point):
+		if plot_touch_rect(plot).has_point(global_position + local):
 			_select_plot(plot)
 			walk_to_selected()
 			return
@@ -195,14 +224,22 @@ func _draw_land(frame: int) -> void:
 		if y % 12 == 0:
 			_art.box(river_x + (frame / 3 + y) % 5, y, 5, 1, "water_light")
 	var middle: float = floorf(world.x / 2)
-	_art.box(middle - 5, 68, 11, world.y - 68, "path_dark")
-	_art.box(middle - 4, 68, 9, world.y - 68, "path")
+	var previous: Vector2 = _campfire_position()
 	for row: int in visible_capacity() / 3:
-		var y: int = int(centre(row * 3).y) + 12
-		_art.box(27, y, world.x - 49, 11, "path_dark")
-		_art.box(27, y, world.x - 49, 9, "path")
-		for pebble: int in 13:
-			_art.box(30 + pebble * 15, y + 3 + pebble % 3, 2, 1, "sand")
+		var first: int = visible_start() + row * 3
+		if first >= state.buildings.size():
+			break
+		var junction := Vector2(middle + (14 if row % 2 == 0 else -18), centre(first + 1).y + 17)
+		_path(previous, junction, (previous + junction) / 2 + Vector2(-16, 0))
+		for column: int in 3:
+			var plot: int = first + column
+			if plot < state.buildings.size():
+				var doorstep: Vector2 = centre(plot) + Vector2(0, 12)
+				_path(doorstep, junction, (doorstep + junction) / 2 + Vector2(0, 12))
+		previous = junction
+	var river_path := Vector2(25, centre(visible_start()).y + 14)
+	_path(river_path, centre(visible_start()) + Vector2(0, 12), river_path + Vector2(22, 10))
+	_art.origin = Vector2.ZERO
 	var bridge_y: int = int(centre(0).y) + 12
 	_art.box(0, bridge_y + 1, 28, 9, "bark")
 	for plank: int in 7:
@@ -225,6 +262,23 @@ func _draw_land(frame: int) -> void:
 			Vector2(35 + index * 28, _campfire_position().y + 14 + index % 3 * 5),
 			"rose" if index % 2 else "cream"
 		)
+
+
+func _path(start: Vector2, finish: Vector2, bend: Vector2) -> void:
+	_art.origin = Vector2.ZERO
+	var steps: int = maxi(1, ceili((start.distance_to(bend) + bend.distance_to(finish)) / 2))
+	for edge: bool in [true, false]:
+		var width: int = 9 if edge else 7
+		for step: int in range(steps + 1):
+			var weight: float = float(step) / steps
+			var point: Vector2 = start.lerp(bend, weight).lerp(bend.lerp(finish, weight), weight)
+			_art.box(
+				point.x - width / 2,
+				point.y - width / 2,
+				width,
+				width,
+				"path_dark" if edge else "path"
+			)
 
 
 func _draw_plot(plot: int, frame: int) -> void:

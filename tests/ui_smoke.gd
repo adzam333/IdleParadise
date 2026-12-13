@@ -75,6 +75,17 @@ func _run() -> void:
 			"desktop reference keeps its original scale"
 		)
 	check(game.meadow.has_method("walk_to_selected"), "world supports Caretaker tending")
+	check(
+		game.meadow.centre(0).y != game.meadow.centre(1).y,
+		"neighbouring plots are visibly staggered rather than lined up"
+	)
+	check(
+		(
+			game.meadow.centre(1).x - game.meadow.centre(0).x
+			!= game.meadow.centre(2).x - game.meadow.centre(1).x
+		),
+		"small clusters use varied horizontal spacing"
+	)
 	game._motion_button.grab_focus()
 	await _key(KEY_TAB)
 	check(game.meadow.has_focus(), "meadow is reachable in the keyboard tab order")
@@ -208,6 +219,24 @@ func _run() -> void:
 					clearing.encloses(art),
 					"all plot art clears both HUD panels at " + str(dimensions)
 				)
+				if game.meadow.has_method("plot_touch_rect"):
+					var target: Rect2 = game.meadow.plot_touch_rect(plot)
+					check(
+						target.size.x >= 48 and target.size.y >= 48,
+						"organic plots retain generous touch targets"
+					)
+					for other: int in range(
+						game.meadow.visible_start(),
+						mini(
+							game.meadow.visible_start() + game.meadow.visible_capacity(),
+							game.state.buildings.size()
+						)
+					):
+						if other != plot:
+							check(
+								not target.intersects(game.meadow.plot_touch_rect(other)),
+								"organic plot hit areas never overlap"
+							)
 		root.size = Vector2i(480, 854)
 		await process_frame
 		await process_frame

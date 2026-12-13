@@ -36,6 +36,8 @@ to an existing **4.7.2 standard** executable and open `project.godot`.
    Use **Land +3** to clear three more plots. Tall phones show three rows, using
    the lower meadow; smaller viewports show fewer. **Next area** and arrow keys
    reach every purchased clearing without shrinking the touch targets.
+   Plot positions are deterministic but staggered into small clusters; winding
+   paths connect their doors. The internal adjacency grid stays unchanged.
 
 **Motion on/off** reduces decorative animation. Every action button is at least
 48 logical pixels high. Touch and mouse are supported. Android is portrait-only;
