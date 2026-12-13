@@ -2,6 +2,18 @@ extends SceneTree
 
 const State = preload("res://scripts/game_state.gd")
 const SaveStore = preload("res://scripts/save_store.gd")
+
+
+class TrackingStore:
+	extends "res://scripts/save_store.gd"
+	var catch_up_seconds: int = 0
+
+	func decode(text: String, now: int) -> Dictionary:
+		var result := super.decode(text, now)
+		catch_up_seconds += int(result.get("offline_seconds", 0))
+		return result
+
+
 var failures: int = 0
 var assertions: int = 0
 
@@ -16,6 +28,7 @@ func _initialize() -> void:
 	test_save_round_trip_and_offline()
 	test_save_validation()
 	test_save_files_and_recovery()
+	test_backup_validation_does_not_replay()
 	var args := OS.get_cmdline_user_args()
 	if args.size() == 3 and args[0] == "--android-snapshots":
 		test_android_offline_snapshot(args[1], args[2])
@@ -57,6 +70,33 @@ func test_android_offline_snapshot(before_path: String, after_path: String) -> v
 		after.state.coins == expected.state.coins, "Android offline coins match deterministic model"
 	)
 	check(after.state.buildings == expected.state.buildings, "Android offline growth matches model")
+
+
+func test_backup_validation_does_not_replay() -> void:
+	var path: String = "user://test_replay_%d.json" % OS.get_process_id()
+	var store := TrackingStore.new()
+	var state := State.new()
+	state.build("cottage", 0)
+	state.advance(24)
+	check(store.save_game(state, 1000, path) == "", "offline fixture saves successfully")
+	var now: int = 1000 + SaveStore.MAX_OFFLINE
+	var loaded: Dictionary = store.load_game(now, path)
+	check(loaded.error == "", "eight-hour save loads")
+	if loaded.error == "":
+		check(
+			store.catch_up_seconds == SaveStore.MAX_OFFLINE, "load simulates one offline interval"
+		)
+		check(store.save_game(loaded.state, now, path) == "", "caught-up state saves successfully")
+		check(
+			store.catch_up_seconds == SaveStore.MAX_OFFLINE,
+			"backup validation does not replay the eight-hour simulation"
+		)
+		check(store.save_game(loaded.state, 900, path) == "", "clock rollback can still save")
+		var payload: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		check(int(payload.saved_at) == now, "validation-only read preserves future time watermark")
+	for suffix: String in ["", ".bak", ".tmp"]:
+		if FileAccess.file_exists(path + suffix):
+			DirAccess.remove_absolute(path + suffix)
 
 
 func test_build_transaction() -> void:

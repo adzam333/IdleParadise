@@ -120,7 +120,8 @@ func save_game(state: State, now: int, path: String = DEFAULT_PATH) -> String:
 	if validation.error != "":
 		return "Cannot save: " + str(validation.error)
 	if FileAccess.file_exists(path):
-		var previous := _read_save(path, now)
+		# Valid timestamps are nonnegative; epoch zero validates without simulating time.
+		var previous := _read_save(path, 0)
 		if previous.error != "":
 			return "Save paused: existing file is damaged or from a newer version."
 		now = maxi(now, int(previous.saved_at))
