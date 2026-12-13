@@ -148,12 +148,21 @@ func building(point: Vector2, kind: String, stage: int, frame: int) -> void:
 	box(-25, -8, 51, 13, "grass_dark")
 	box(-24, -10, 48, 11, "stone_dark")
 	box(-23, -10, 46, 8, "stone")
-	if kind == "garden":
-		_garden(stage, frame)
-	elif kind == "bakery" and stage == 1:
-		_stall()
-	else:
-		_house(stage, kind, frame)
+	match kind:
+		"garden":
+			_garden(stage, frame)
+		"bakery":
+			_bakery(stage, frame)
+		"woodcutter":
+			_woodcutter(stage, frame)
+		"forager":
+			_forager(stage)
+		"windmill":
+			_windmill(stage, frame)
+		"tavern":
+			_tavern(stage, frame)
+		_:
+			_house(stage, kind, frame)
 	if stage == 3:
 		for offset: Vector2 in [Vector2(-22, -2), Vector2(24, -6)]:
 			flower(point + offset, "rose")
@@ -249,6 +258,170 @@ func _stall() -> void:
 		box(-17 + bread * 8, -26, 6, 4, "gold_dark")
 		box(-16 + bread * 8, -27, 4, 3, "gold")
 		box(-15 + bread * 8, -27, 1, 2, "cream")
+
+
+func _bakery(stage: int, frame: int) -> void:
+	if stage == 1:
+		_stall()
+		return
+	box(-25, -34, 51, 30, "wood")
+	box(-24, -34, 49, 27, "sand")
+	box(-27, -40, 54, 7, "blue_dark")
+	box(-24, -45, 48, 7, "blue")
+	box(-22, -47, 44, 3, "blue_light")
+	box(-19, -60, 12, 19, "roof_dark")
+	box(-18, -60, 10, 18, "roof")
+	for brick: int in 4:
+		box(-18, -58 + brick * 4, 10, 1, "rose")
+	box(-20, -62, 14, 3, "stone")
+	for puff: int in 3:
+		var drift: int = (frame + puff * 3) % 10
+		box(-17 + drift / 3, -63 - drift * 2, 5, 3, "cream")
+	box(-21, -21, 18, 17, "roof_dark")
+	box(-18, -25, 12, 4, "roof")
+	box(-17, -22, 10, 15, "bark")
+	box(-15, -15, 7, 7, "gold_dark")
+	box(-14, -12 - frame % 2, 5, 4 + frame % 2, "sun")
+	box(1, -26, 21, 18, "wood")
+	box(3, -24, 17, 13, "water_dark")
+	box(4, -23, 6, 2, "foam")
+	for bread: int in 3:
+		box(4 + bread * 5, -15, 4, 3, "gold")
+		box(5 + bread * 5, -16, 2, 2, "cream")
+	box(2, -10, 20, 2, "plank")
+	for stripe: int in 10:
+		box(-25 + stripe * 5, -33, 5, 5, "cream" if stripe % 2 == 0 else "blue")
+	if stage == 3:
+		box(12, -60, 2, 17, "bark")
+		box(3, -57, 22, 12, "bark")
+		box(4, -56, 20, 10, "cream")
+		box(7, -52, 14, 5, "gold_dark")
+		box(9, -54, 10, 6, "gold")
+		for slash: int in 3:
+			box(10 + slash * 3, -53, 1, 3, "cream")
+		box(-27, -3, 55, 2, "plank")
+		box(24, -21, 4, 18, "roof")
+
+
+func _woodcutter(stage: int, frame: int) -> void:
+	var height: int = 18 + stage * 5
+	for log_row: int in range(-height, -3, 5):
+		box(-21, log_row, 41, 5, "bark")
+		box(-20, log_row, 39, 3, "wood")
+		box(-20, log_row, 2, 3, "plank")
+		box(17, log_row, 2, 3, "timber")
+	for slope: int in 8:
+		box(-25 + slope * 3, -height - 4 - slope * 2, 47 - slope * 3, 3, "leaf_dark")
+		box(-24 + slope * 3, -height - 5 - slope * 2, 44 - slope * 3, 2, "leaf")
+	box(-7, -23, 13, 20, "bark")
+	box(-5, -22, 8, 18, "earth")
+	box(-24, -8, 16, 7, "bark")
+	for log_index: int in 3:
+		box(-24 + log_index * 5, -8, 4, 4, "timber")
+		box(-23 + log_index * 5, -7, 2, 2, "plank")
+	box(15, -6, 9, 9, "bark")
+	box(14, -7, 11, 3, "plank")
+	var tilt: int = frame % 2 * 3
+	box(18, -19 + tilt, 2, 12 - tilt, "wood")
+	box(16, -21 + tilt, 7, 4, "stone")
+	box(21, -21 + tilt, 3, 4, "stone_light")
+	if stage >= 2:
+		_window(9, -24)
+		box(-23, -38, 9, 5, "plank")
+	if stage == 3:
+		box(-28, -28, 3, 26, "bark")
+		box(-28, -28, 15, 2, "timber")
+		box(-27, -24, 12, 7, "plank")
+		box(-24, -23, 2, 5, "wood")
+
+
+func _forager(stage: int) -> void:
+	box(-18, -28, 36, 23, "wood")
+	box(-16, -27, 32, 20, "plank")
+	for layer: int in 10:
+		var width: int = 6 + layer * 5
+		box(-width / 2, -51 + layer * 2, width, 3, "leaf_dark")
+		box(-width / 2 + 1, -51 + layer * 2, width - 2, 2, "leaf_mid")
+	box(-6, -24, 12, 19, "bark")
+	box(-4, -22, 8, 16, "earth")
+	box(15, -12, 12, 9, "wood")
+	box(16, -14, 10, 4, "purple")
+	box(18, -15, 2, 2, "lavender")
+	box(23, -13, 2, 2, "rose")
+	if stage >= 2:
+		box(-22, -17, 9, 13, "timber")
+		box(-25, -19, 14, 3, "roof")
+		box(-22, -20, 8, 2, "rose")
+		box(-19, -20, 2, 2, "cream")
+	if stage == 3:
+		box(-24, -54, 2, 25, "wood")
+		box(22, -54, 2, 25, "wood")
+		box(-24, -54, 48, 2, "bark")
+		for herbs: int in 6:
+			box(-19 + herbs * 7, -52, 1, 4, "cream")
+			box(-21 + herbs * 7, -49, 5, 5, "leaf" if herbs % 2 else "lavender")
+
+
+func _windmill(stage: int, frame: int) -> void:
+	var height: int = 31 + stage * 5
+	box(-15, -height, 30, height - 3, "stone_dark")
+	box(-13, -height, 26, height - 4, "sand")
+	box(7, -height, 6, height - 4, "path_dark")
+	for brick: int in 6:
+		box(-12 + brick % 2 * 4, -height + brick * 6, 7, 1, "cream")
+	for row: int in 6:
+		box(-3 - row * 3, -height - 13 + row * 2, 6 + row * 6, 3, "roof_dark")
+		box(-2 - row * 3, -height - 13 + row * 2, 4 + row * 6, 1, "roof_light")
+	box(-4, -16, 8, 12, "wood")
+	if stage >= 2:
+		_window(-4, -30)
+	var hub := Vector2(0, -height + 5)
+	var angle: float = floori(frame / 2.0) * PI / 8
+	for blade: int in 4:
+		var direction := Vector2.from_angle(angle + blade * PI / 2)
+		for length: int in range(4, 17 + stage * 4, 3):
+			var point: Vector2 = (hub + direction * length).round()
+			box(point.x - 2, point.y - 1, 5, 3, "cream")
+			box(point.x - 1, point.y, 2, 1, "timber")
+	box(-3, hub.y - 3, 6, 6, "bark")
+	box(-1, hub.y - 1, 2, 2, "plank")
+	if stage == 3:
+		for sack: int in 3:
+			box(14 + sack * 4, -8 - sack % 2 * 3, 5, 8, "plank")
+			box(15 + sack * 4, -9 - sack % 2 * 3, 3, 2, "cream")
+
+
+func _tavern(stage: int, frame: int) -> void:
+	var height: int = 24 + stage * 6
+	box(-25, -height, 50, height - 3, "bark")
+	box(-23, -height, 46, height - 5, "cream")
+	box(-1, -height, 3, height - 4, "wood")
+	box(-23, -19, 46, 3, "wood")
+	box(-23, -6, 46, 3, "timber")
+	for row: int in 8:
+		box(-10 - row * 3, -height - 18 + row * 2, 21 + row * 6, 3, "blue_dark")
+		box(-9 - row * 3, -height - 18 + row * 2, 19 + row * 6, 1, "purple")
+	box(-7, -17, 14, 13, "wood")
+	_window(-19, -29)
+	_window(12, -29)
+	for lantern: int in [-25, 23]:
+		box(lantern, -26, 3, 12, "bark")
+		box(lantern - 2, -17, 7, 7, "gold_dark")
+		box(lantern, -16, 3, 4, "sun" if frame % 2 else "gold")
+	if stage >= 2:
+		box(-28, -2, 56, 4, "wood")
+		box(-28, -2, 56, 1, "plank")
+		box(18, -44, 2, 16, "bark")
+		box(16, -40, 12, 9, "plank")
+		box(18, -38, 5, 5, "gold_dark")
+		box(19, -38, 3, 1, "cream")
+		box(23, -37, 2, 3, "gold_dark")
+	if stage == 3:
+		box(-12, -height - 9, 23, 12, "wood")
+		box(-10, -height - 8, 19, 10, "plank")
+		box(-7, -height - 7, 5, 7, "sun")
+		box(2, -height - 7, 5, 7, "sun")
+		box(-14, -height - 12, 27, 3, "blue_dark")
 
 
 func _garden(stage: int, frame: int) -> void:
