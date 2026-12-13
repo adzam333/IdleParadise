@@ -27,6 +27,10 @@ var _bounce: Array[float] = [0, 0, 0, 0, 0, 0]
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	focus_mode = Control.FOCUS_ALL
+	focus_entered.connect(queue_redraw)
+	focus_exited.connect(queue_redraw)
+	tooltip_text = "Arrow keys select a plot. Tab moves to the action controls."
 	custom_minimum_size = Vector2(0, 300)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 
@@ -49,6 +53,18 @@ func sync() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	var directions: Dictionary = {
+		"ui_left": Vector2i.LEFT,
+		"ui_right": Vector2i.RIGHT,
+		"ui_up": Vector2i.UP,
+		"ui_down": Vector2i.DOWN,
+	}
+	for action: String in directions:
+		if event.is_action_pressed(action):
+			var cell: Vector2i = Vector2i(selected % 3, floori(selected / 3.0)) + directions[action]
+			cell = cell.clamp(Vector2i.ZERO, Vector2i(2, 1))
+			_select_plot(cell.y * 3 + cell.x)
+			return
 	var position_on_meadow: Vector2
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		position_on_meadow = event.position
@@ -59,10 +75,16 @@ func _gui_input(event: InputEvent) -> void:
 	var point := (position_on_meadow - _offset()) / _scale()
 	for plot: int in CENTRES.size():
 		if Rect2(CENTRES[plot] - Vector2(49, 73), Vector2(98, 102)).has_point(point):
-			selected = plot
-			plot_selected.emit(plot)
-			accept_event()
+			grab_focus()
+			_select_plot(plot)
 			return
+
+
+func _select_plot(plot: int) -> void:
+	selected = plot
+	plot_selected.emit(plot)
+	queue_redraw()
+	accept_event()
 
 
 func _scale() -> float:
@@ -86,6 +108,11 @@ func _draw() -> void:
 		_draw_plot(plot)
 	_draw_neighbours()
 	draw_set_transform(Vector2.ZERO)
+	if has_focus():
+		var focus := _box(Color.TRANSPARENT, 12)
+		focus.border_color = INK
+		focus.set_border_width_all(2)
+		draw_style_box(focus, Rect2(Vector2.ONE, size - Vector2.ONE * 2))
 
 
 func _draw_land() -> void:

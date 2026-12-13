@@ -32,6 +32,7 @@ to an existing **4.7.2 standard** executable and open `project.godot`.
 
 **Motion on/off** reduces decorative animation. Every action button is at least
 48 logical pixels high. Touch and mouse are supported. Android is portrait-only;
+keyboard users can Tab into the meadow and use arrow keys to select any plot.
 the desktop window is a development preview, not a finished desktop product.
 There is no monetisation, account, advertising, analytics, or network service.
 

@@ -60,6 +60,22 @@ func _run() -> void:
 	game._resume()
 	check(game.state.elapsed == resumed_at + 1, "duplicate resume does not add simulation ticks")
 	check(game.state.coins == 55, "main scene starts with a playable new meadow")
+	game._motion_button.grab_focus()
+	await _key(KEY_TAB)
+	check(game.meadow.has_focus(), "meadow is reachable in the keyboard tab order")
+	for step: Array in [
+		[KEY_RIGHT, 1],
+		[KEY_RIGHT, 2],
+		[KEY_DOWN, 5],
+		[KEY_LEFT, 4],
+		[KEY_LEFT, 3],
+		[KEY_UP, 0],
+		[KEY_LEFT, 0],
+	]:
+		await _key(step[0])
+		check(game.selected_plot == step[1], "directional keys reach plots without row wrapping")
+	await _key(KEY_TAB)
+	check(not game.meadow.has_focus(), "tab can leave the meadow for action controls")
 	check(not game._build_button.disabled, "first construction action is enabled")
 	check(game._line_buttons.garden.disabled, "locked line is visibly disabled")
 	check(game._sun_button.size.y >= 48, "sunshine touch target meets 48px minimum")
@@ -153,6 +169,15 @@ func _touch_plot(game: Control, plot: int) -> void:
 		touch.pressed = pressed
 		touch.position = game.meadow.plot_screen_position(plot)
 		root.push_input(touch, true)
+		await process_frame
+
+
+func _key(code: Key) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.pressed = pressed
+		root.push_input(event, true)
 		await process_frame
 
 
