@@ -52,6 +52,93 @@ const PALETTE: Dictionary = {
 	"stone_light": "#c2c8ae",
 	"white": "#fffce8",
 }
+const EMBLEM_COLORS: Dictionary = {
+	"r": "roof",
+	"g": "wood",
+	"d": "bark",
+	"l": "leaf_dark",
+	"b": "water_dark",
+	"s": "stone_dark",
+	"p": "purple",
+	"w": "white",
+	"i": "ink",
+}
+const EMBLEMS: Dictionary = {
+	"cottage":
+	[
+		".rr...rr.",
+		"rrrr.rrrr",
+		"rrrrrrrrr",
+		".rrrrrrr.",
+		"..rrrrr..",
+		"...rrr...",
+		"....r....",
+	],
+	"garden":
+	[
+		"..bb.....",
+		".b..b....",
+		".bbbbbb..",
+		".bwbbbb.b",
+		".bbbbbbb.",
+		"...bbb...",
+		".......b.",
+	],
+	"bakery":
+	[
+		".ggg.ggg.",
+		"gd.dg.dgd",
+		"g..gdg..g",
+		".g.gdg.g.",
+		"..ggggg..",
+		"..g.g.g..",
+		".g.g.g.g.",
+		".g..g..g.",
+		"..gg.gg..",
+	],
+	"woodcutter":
+	[
+		"....ssss.",
+		"...sssss.",
+		"...sssss.",
+		"....ss...",
+		"...dd....",
+		"..dd.....",
+		".dd......",
+		"dd.......",
+	],
+	"forager":
+	[
+		"...ll....",
+		"..lll....",
+		"..p.pp...",
+		".pppppp..",
+		".pppppp..",
+		"..pppp...",
+		"...pp....",
+	],
+	"windmill":
+	[
+		"....g....",
+		"..g.g.g..",
+		"...ggg...",
+		"..g.g.g..",
+		"...ggg...",
+		"....g....",
+		"...ddd...",
+		"....d....",
+	],
+	"tavern":
+	[
+		".wwwww...",
+		".gggggii.",
+		".ggwggi.i",
+		".gggggi.i",
+		".gggggii.",
+		".ggggg...",
+		".ddddd...",
+	],
+}
 
 var canvas: CanvasItem
 var origin := Vector2.ZERO
@@ -166,7 +253,29 @@ func building(point: Vector2, kind: String, stage: int, frame: int) -> void:
 	if stage == 3:
 		for offset: Vector2 in [Vector2(-22, -2), Vector2(24, -6)]:
 			flower(point + offset, "rose")
+	_emblem(point, kind, stage)
 	origin = point.round()
+
+
+func _emblem(point: Vector2, kind: String, stage: int) -> void:
+	var pixels: int = 2 if kind == "bakery" else 1
+	var rows: Array = EMBLEMS[kind]
+	var width: int = str(rows[0]).length() * pixels + 4
+	var height: int = rows.size() * pixels + 4
+	origin = (
+		point.round()
+		+ (Vector2(5, -66 if stage >= 2 else -40) if kind == "bakery" else Vector2(14, -34))
+	)
+	box(width / 2, height, 2, 8, "bark")
+	box(0, 0, width, height, "bark")
+	box(1, 1, width - 2, height - 2, "plank")
+	box(2, 2, width - 4, height - 4, "cream")
+	for y: int in rows.size():
+		var row: String = rows[y]
+		for x: int in row.length():
+			var pixel: String = row[x]
+			if pixel != ".":
+				box(2 + x * pixels, 2 + y * pixels, pixels, pixels, EMBLEM_COLORS[pixel])
 
 
 func scaffold(point: Vector2, frame: int) -> void:
@@ -292,13 +401,6 @@ func _bakery(stage: int, frame: int) -> void:
 	for stripe: int in 10:
 		box(-25 + stripe * 5, -33, 5, 5, "cream" if stripe % 2 == 0 else "blue")
 	if stage == 3:
-		box(12, -60, 2, 17, "bark")
-		box(3, -57, 22, 12, "bark")
-		box(4, -56, 20, 10, "cream")
-		box(7, -52, 14, 5, "gold_dark")
-		box(9, -54, 10, 6, "gold")
-		for slash: int in 3:
-			box(10 + slash * 3, -53, 1, 3, "cream")
 		box(-27, -3, 55, 2, "plank")
 		box(24, -21, 4, 18, "roof")
 

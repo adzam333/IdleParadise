@@ -187,6 +187,9 @@ Every meadow, building, flower, villager, and animation is originally drawn in
 GDScript for this project, on a native pixel grid with integer scaling.
 `art_licenses.json` records per-file provenance; content checks cover all files
 under `assets/` (excluding generated `.import` metadata) and both art scripts.
+Each line has an original readable emblem: heart, watering can, pretzel, axe,
+berries, wheat and a tavern mug. The bakery's extra-large pretzel sign is visible
+from its first stage. The content check rejects missing or duplicate emblems.
 **The original visual artwork is dedicated to CC0 1.0**
 ([legal text](https://creativecommons.org/publicdomain/zero/1.0/legalcode)).
 The source code is MIT licensed; see `LICENSE`. No downloaded game-art pack,

@@ -12,6 +12,30 @@ func _initialize() -> void:
 	var files := _assets("res://assets")
 	files.append_array(["scripts/pixel_art.gd", "scripts/meadow.gd"])
 	var problems := _validate(files, ledger)
+	var art_script: GDScript = load("res://scripts/pixel_art.gd")
+	var emblems: Dictionary = art_script.get_script_constant_map().get("EMBLEMS", {})
+	var seen: Array[String] = []
+	for kind: String in BuildingCatalog.ORDER:
+		if not emblems.has(kind):
+			problems.append("Missing readable building emblem: " + kind)
+			continue
+		var rows: Variant = emblems[kind]
+		if not rows is Array or rows.is_empty():
+			problems.append("Building emblem must contain pixel rows: " + kind)
+			continue
+		for row: String in rows:
+			if row.length() != str(rows[0]).length():
+				problems.append("Building emblem rows must share a width: " + kind)
+			for pixel: String in row:
+				if (
+					pixel != "."
+					and not art_script.get_script_constant_map().EMBLEM_COLORS.has(pixel)
+				):
+					problems.append("Unknown building emblem colour: " + kind)
+		var signature: String = JSON.stringify(emblems[kind])
+		if signature in seen:
+			problems.append("Building emblem duplicates another line: " + kind)
+		seen.append(signature)
 	if _validate(["unlisted.png"], {}).is_empty():
 		problems.append("Licence validator accepts an unlisted asset.")
 	var forbidden: Dictionary = {"test.png": {"license": "CC-BY-NC-4.0", "source": "test"}}
