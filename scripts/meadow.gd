@@ -67,10 +67,7 @@ func centre(plot: int) -> Vector2:
 
 
 func _campfire_position() -> Vector2:
-	var y: float = (
-		(centre(0).y + centre(3).y) / 2 + 12 if visible_capacity() >= 6 else centre(0).y + 12
-	)
-	return Vector2(size.x / (2 * PIXEL_SCALE), y)
+	return Vector2(size.x / (2 * PIXEL_SCALE) - 36, _play_area.position.y + 22)
 
 
 func set_play_area(area: Rect2) -> void:
