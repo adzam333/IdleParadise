@@ -25,14 +25,24 @@ to an existing **4.7.2 standard** executable and open `project.godot`.
    **Honey Bakery**.
 4. Put a garden next to a cottage: a neighbour walks over to water the flowers,
    earning three extra coins every ten seconds per adjacent pair.
-5. Tap an existing building to upgrade its income. Collect replenishing
-   **Sunshine** for active play. Six plots, three visual stages per line,
-   and three income levels per building are available. Each line has a two-copy
+5. Tap the ground to walk your **Caretaker**. Tap a completed building, or use
+   **Walk & tend**, to walk to its door and tend it. The short watering gesture
+   grants +25% income for ten minutes; refreshing never stacks. Upgrading is a
+   separate action in the bottom card. Three visual stages per line and three
+   income levels per building are available. Each line has a two-copy
    limit so early buildings cannot fill every plot and block later progression.
+6. Use the large **More** button (or scroll the catalogue) for
+   **Woodcutter, Forager, Windmill and Tavern**.
+   Use **Land +3** to clear three more plots. Tall phones show three rows, using
+   the lower meadow; smaller viewports show fewer. **Next area** and arrow keys
+   reach every purchased clearing without shrinking the touch targets.
+   Plot positions are deterministic but staggered into small clusters; winding
+   paths connect their doors. The internal adjacency grid stays unchanged.
 
 **Motion on/off** reduces decorative animation. Every action button is at least
 48 logical pixels high. Touch and mouse are supported. Android is portrait-only;
-the desktop window is a development preview, not a finished desktop product.
+keyboard users can Tab into the meadow and use arrow keys to select any plot.
+The desktop window is a development preview, not a finished desktop product.
 There is no monetisation, account, advertising, analytics, or network service.
 
 ## Verify a clean checkout
@@ -44,7 +54,8 @@ python3 -m venv .tools/venv
 bash tools/check.sh
 ```
 
-`check.sh` imports the project, runs native GDScript gameplay/save tests, drives
+`check.sh` imports the project, runs native GDScript gameplay/save/Caretaker tests,
+rejects missing or non-CC0 artwork licences, drives
 the actual main scene with mouse/touch input, launches the game headlessly,
 and checks GDScript lint/format. It fails on Godot script errors even when the
 engine returns exit status zero. No .NET or third-party Godot test plugin is
@@ -102,6 +113,14 @@ chunks produces the same state.
 | Clover Cottage | 40 | 4s | 1 | 20s / 70s |
 | Petal Garden | 70 | 6s | 2 | 25s / 80s |
 | Honey Bakery | 180 | 8s | 4 | 30s / 90s |
+| Woodcutter Hut | 120 | 8s | 3 | 90s / 360s |
+| Forager Hut | 320 | 10s | 5 | 180s / 720s |
+| Clover Windmill | 900 | 12s | 9 | 300s / 1050s |
+| Firefly Tavern | 3800 | 15s | 18 | 480s / 1800s |
+
+The cottage also unlocks Woodcutter Hut, followed by Forager Hut, Windmill and
+Tavern at each predecessor's second stage. Land expands from six to fifteen
+plots in three-plot purchases costing 400, 2200 and 9000 coins.
 
 Each additional copy costs `base cost * (owned copies + 1)` (maximum two per line). Completed buildings
 earn `base income * stage * level`. Upgrades cost `base cost * (current level + 1)`.
@@ -110,11 +129,27 @@ starts building age and production. Growth takes effect on its exact threshold
 tick. Neighbours use orthogonal adjacency in the logical three-column grid,
 not visual proximity or diagonal adjacency. A completed pair can award its
 bonus on a construction-completion tick if the world clock is divisible by ten.
-Sunshine holds at most five charges and replenishes one every four world ticks;
-each collected charge gives two coins. These are deliberately fast prototype
-numbers, not production balancing.
+Woodcutter/Cottage neighbours share a **firewood delivery** (+5/10s),
+Windmill/Bakery a **flour delivery** (+9/10s), and Tavern/Cottage an **evening
+gathering** (+12/10s). Each route has a visible carrier; rewards also run off-screen.
+Legacy sunshine charges remain in migrated state, but the Caretaker replaces
+the collection button. The initial three lines retain their fast introductory
+growth. The remaining four stretch the hamlet into the first full session.
 
-Save schema **v1** lives in `user://paradise.json`. Purchases, collection, pause,
+Tending a completed building gives **+25% income for ten minutes** and an extra
+familiarity tick every third world second (about 33% faster growth).
+Refreshing resets its timer, never stacks the multiplier. Quarter-coin
+remainders are retained exactly; tending is optional and also expires offline.
+
+The pacing runner buys one of every line, expands land as needed, upgrades them
+all to level three and waits for stage three. The active bot uses actual
+Caretaker travel and gesture times and refreshes tending; it gets no free coins
+or instant movement. Targets are **40-55 minutes idle** and **22-32 minutes active**.
+These are deterministic bot bounds, not a claim about human playtest duration.
+
+Save schema **v3** lives in `user://paradise.json`; v1/v2 saves migrate automatically
+with their coins/buildings intact. V1 has no active tending; v2 keeps its exact
+tending timers and quarter-coins. Migration never grants unpurchased land. Purchases, tending, pause,
 exit, and a ten-second autosave persist state. Writes use a temporary file,
 flush, and rename; the previous valid save remains as `.bak`. Schema, ranges,
 types, plot counts, and building identifiers are checked before loading.
@@ -132,11 +167,13 @@ Android pause/resume also catches up without advancing the foreground loop twice
 
 ## Layout and boundaries
 
-- `scripts/catalog.gd`: data for the three starter lines.
+- `scripts/catalog.gd`: data for seven Era 1 lines and land costs.
 - `scripts/game_state.gd`: deterministic rules and transactions.
 - `scripts/save_store.gd`: schema validation, file I/O, recovery, catch-up.
 - `scripts/main.gd`: portrait controls, input, lifecycle, autosave.
-- `scripts/meadow.gd`: original procedural art and decorative/shared animation.
+- `scripts/meadow.gd`: full-screen 16x16-tile world, input and shared animation.
+- `scripts/pixel_art.gd`: original pixel building kit and 48-colour palette.
+- `scripts/caretaker.gd`: frame-rate-independent walking and interruptible tending.
 - `tests/`: native model tests and real-scene input smoke.
 - `tools/`: local engine bootstrap, checks, Android export.
 
@@ -147,7 +184,13 @@ or third-party asset dependency.
 ## Artwork and licences
 
 Every meadow, building, flower, villager, and animation is originally drawn in
-GDScript for this project. **The original visual artwork is dedicated to CC0 1.0**
+GDScript for this project, on a native pixel grid with integer scaling.
+`art_licenses.json` records per-file provenance; content checks cover all files
+under `assets/` (excluding generated `.import` metadata) and both art scripts.
+Each line has an original readable emblem: heart, watering can, pretzel, axe,
+berries, wheat and a tavern mug. The bakery's extra-large pretzel sign is visible
+from its first stage. The content check rejects missing or duplicate emblems.
+**The original visual artwork is dedicated to CC0 1.0**
 ([legal text](https://creativecommons.org/publicdomain/zero/1.0/legalcode)).
 The source code is MIT licensed; see `LICENSE`. No downloaded game-art pack,
 unlicensed sprite, or non-redistributable asset is committed. Godot and its

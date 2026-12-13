@@ -2,6 +2,7 @@ class_name ParadiseState
 extends RefCounted
 
 const Catalog = preload("res://scripts/catalog.gd")
+const TEND_SECONDS: int = 600
 
 var coins: int = 55
 var elapsed: int = 0
@@ -24,12 +25,37 @@ func build(kind: String, plot: int) -> String:
 	if coins < price:
 		return "Not enough coins yet."
 	coins -= price
-	buildings[plot] = {"kind": kind, "level": 1, "age": 0, "remaining": Catalog.LINES[kind].seconds}
+	buildings[plot] = {
+		"kind": kind,
+		"level": 1,
+		"age": 0,
+		"remaining": Catalog.LINES[kind].seconds,
+		"tended": 0,
+		"bonus_quarters": 0,
+	}
 	return ""
 
 
 func build_cost(kind: String) -> int:
 	return int(Catalog.LINES[kind].cost) * (owned_count(kind) + 1)
+
+
+func land_cost() -> int:
+	if buildings.size() >= Catalog.MAX_PLOTS:
+		return 0
+	return Catalog.LAND_COSTS[floori((buildings.size() - Catalog.PLOT_COUNT) / 3.0)]
+
+
+func expand_land() -> String:
+	if buildings.size() >= Catalog.MAX_PLOTS:
+		return "All meadow clearings are open."
+	var price: int = land_cost()
+	if coins < price:
+		return "Not enough coins to open the next clearing."
+	coins -= price
+	for plot: int in 3:
+		buildings.append({})
+	return ""
 
 
 func owned_count(kind: String) -> int:
@@ -65,9 +91,17 @@ func advance(seconds: int) -> void:
 				building.remaining -= 1
 				continue
 			building.age += 1
+			if building.tended > 0 and elapsed % 3 == 0:
+				building.age += 1
 			coins += income(plot)
+			if building.tended > 0:
+				building.bonus_quarters += income(plot)
+				coins += floori(float(building.bonus_quarters) / 4)
+				building.bonus_quarters %= 4
+				building.tended -= 1
 		if elapsed % 10 == 0:
-			coins += neighbour_pairs().size() * 3
+			for scene: Dictionary in shared_scenes():
+				coins += int(scene.coins)
 
 
 func stage(plot: int) -> int:
@@ -117,6 +151,15 @@ func upgrade_cost(plot: int) -> int:
 	return int(Catalog.LINES[building.kind].cost) * (int(building.level) + 1)
 
 
+func tend(plot: int) -> String:
+	if plot < 0 or plot >= buildings.size():
+		return "Choose a meadow plot."
+	if stage(plot) == 0:
+		return "Wait for a finished building."
+	buildings[plot].tended = TEND_SECONDS
+	return ""
+
+
 func collect_sunshine() -> int:
 	var reward: int = sunshine * 2
 	sunshine = 0
@@ -125,12 +168,26 @@ func collect_sunshine() -> int:
 
 
 func neighbour_pairs() -> Array[Vector2i]:
+	return _pairs("cottage", "garden")
+
+
+func shared_scenes() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for rule: Dictionary in Catalog.SHARED_SCENES:
+		for pair: Vector2i in _pairs(rule.a, rule.b):
+			result.append(
+				{"id": rule.id, "a": pair.x, "b": pair.y, "coins": rule.coins, "name": rule.name}
+			)
+	return result
+
+
+func _pairs(first_kind: String, second_kind: String) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	for home: int in buildings.size():
-		if buildings[home].get("kind", "") != "cottage" or stage(home) == 0:
+		if buildings[home].get("kind", "") != first_kind or stage(home) == 0:
 			continue
 		for garden: int in buildings.size():
-			if buildings[garden].get("kind", "") != "garden" or stage(garden) == 0:
+			if buildings[garden].get("kind", "") != second_kind or stage(garden) == 0:
 				continue
 			var from := Vector2i(home % 3, floori(home / 3.0))
 			var to := Vector2i(garden % 3, floori(garden / 3.0))

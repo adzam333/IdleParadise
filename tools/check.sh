@@ -15,6 +15,10 @@ run_godot() {
 }
 run_godot --headless --path . --editor --import
 run_godot --headless --path . --script tests/run_tests.gd
+run_godot --headless --path . --script tests/caretaker_tests.gd
+run_godot --headless --path . --script tests/era_tests.gd
+run_godot --headless --path . --script tests/pacing_tests.gd
+run_godot --headless --path . --script tests/content_checks.gd
 run_godot --headless --path . --script tests/ui_smoke.gd -- --test-mode
 run_godot --headless --path . --quit-after 120 -- --test-mode
 if [[ -x .tools/venv/bin/gdlint ]]; then
