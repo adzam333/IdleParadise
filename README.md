@@ -31,7 +31,8 @@ to an existing **4.7.2 standard** executable and open `project.godot`.
    separate action in the bottom card. Three visual stages per line and three
    income levels per building are available. Each line has a two-copy
    limit so early buildings cannot fill every plot and block later progression.
-6. Swipe the building catalogue for **Woodcutter, Forager, Windmill and Tavern**.
+6. Use the large **More** button (or scroll the catalogue) for
+   **Woodcutter, Forager, Windmill and Tavern**.
    Use **Land +3** to clear three more plots. Tall phones show three rows, using
    the lower meadow; smaller viewports show fewer. **Next area** and arrow keys
    reach every purchased clearing without shrinking the touch targets.

@@ -147,6 +147,7 @@ func _run() -> void:
 		"saved scene retains all buildings and upgrades"
 	)
 	check(game.has_method("_expand_land"), "land can be purchased from the portrait UI")
+	check(game.has_method("_page_catalogue"), "touch-friendly catalogue paging reaches every line")
 	if game.has_method("_expand_land"):
 		game.state.coins = 20000
 		game._refresh()
@@ -161,6 +162,36 @@ func _run() -> void:
 		)
 		await _click(game._clearing_button)
 		check(game.selected_plot == 6, "Next area reaches the second clearing")
+		for entry: Array in [
+			["woodcutter", 6, 98], ["forager", 7, 190], ["windmill", 8, 312], ["tavern", 9, 1815]
+		]:
+			var button: Button = game._line_buttons[entry[0]]
+			var catalogue: ScrollContainer = button.get_parent().get_parent()
+			for attempt: int in 4:
+				if catalogue.get_global_rect().encloses(button.get_global_rect()):
+					break
+				await _click(game._catalogue_next_button)
+			check(
+				catalogue.get_global_rect().encloses(button.get_global_rect()),
+				(
+					"large More button reveals %s: viewport=%s button=%s offset=%d"
+					% [
+						entry[0],
+						catalogue.get_global_rect(),
+						button.get_global_rect(),
+						catalogue.scroll_horizontal
+					]
+				)
+			)
+			await _click(button)
+			await _touch_plot(game, entry[1])
+			await _click(game._build_button)
+			check(
+				game.state.buildings[entry[1]].get("kind", "") == entry[0],
+				"scrolled catalogue and touch selection build " + entry[0]
+			)
+			game._process(entry[2])
+			check(game.state.stage(entry[1]) >= 2, "new line grows through the real scene loop")
 	check(game.meadow.has_method("plot_art_rect"), "plot layout exposes its full art bounds")
 	if game.meadow.has_method("plot_art_rect"):
 		for dimensions: Vector2i in [

@@ -27,6 +27,8 @@ var _motion_button: Button
 var _land_button: Button
 var _clearing_button: Button
 var _clearing: Control
+var _catalogue: ScrollContainer
+var _catalogue_next_button: Button
 var _fraction: float = 0.0
 var _autosave: float = 0.0
 var _notice_left: float = 0.0
@@ -129,14 +131,17 @@ func _build_ui() -> void:
 	_growth_bar.add_theme_stylebox_override("background", _style(Color("#d9e3cb"), 4))
 	_growth_bar.add_theme_stylebox_override("fill", _style(Color("#81ac89"), 4))
 	dock.add_child(_growth_bar)
-	var catalogue := ScrollContainer.new()
-	catalogue.custom_minimum_size.y = 72
-	catalogue.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	catalogue.follow_focus = true
-	dock.add_child(catalogue)
+	var shelf := HBoxContainer.new()
+	dock.add_child(shelf)
+	_catalogue = ScrollContainer.new()
+	_catalogue.custom_minimum_size.y = 72
+	_catalogue.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_catalogue.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_catalogue.follow_focus = true
+	shelf.add_child(_catalogue)
 	var lines := HBoxContainer.new()
 	lines.add_theme_constant_override("separation", 8)
-	catalogue.add_child(lines)
+	_catalogue.add_child(lines)
 	for kind: String in Catalog.ORDER:
 		var button := _button("", 60)
 		button.custom_minimum_size.x = 120
@@ -144,6 +149,11 @@ func _build_ui() -> void:
 		button.pressed.connect(_select_line.bind(kind))
 		lines.add_child(button)
 		_line_buttons[kind] = button
+	_catalogue_next_button = _button("More\n>", 60)
+	_catalogue_next_button.custom_minimum_size.x = 48
+	_catalogue_next_button.tooltip_text = "Show more building lines"
+	_catalogue_next_button.pressed.connect(_page_catalogue)
+	shelf.add_child(_catalogue_next_button)
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 8)
 	dock.add_child(actions)
@@ -187,6 +197,17 @@ func _next_clearing() -> void:
 	var next: int = meadow.visible_start() + meadow.visible_capacity()
 	selected_plot = next if next < state.buildings.size() else 0
 	_refresh()
+
+
+func _page_catalogue() -> void:
+	var bar := _catalogue.get_h_scroll_bar()
+	var maximum: int = maxi(0, floori(bar.max_value - bar.page))
+	for kind: String in Catalog.ORDER:
+		var button: Button = _line_buttons[kind]
+		if button.get_global_rect().end.x > _catalogue.get_global_rect().end.x + 1:
+			_catalogue.scroll_horizontal = mini(roundi(button.position.x), maximum)
+			return
+	_catalogue.scroll_horizontal = 0
 
 
 func _refresh_clearing_button() -> void:
