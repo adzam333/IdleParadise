@@ -184,7 +184,8 @@ func _expand_land() -> void:
 
 
 func _next_clearing() -> void:
-	selected_plot = (meadow.visible_start() + meadow.visible_capacity()) % state.buildings.size()
+	var next: int = meadow.visible_start() + meadow.visible_capacity()
+	selected_plot = next if next < state.buildings.size() else 0
 	_refresh()
 
 

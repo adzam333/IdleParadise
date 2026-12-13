@@ -155,6 +155,12 @@ func _run() -> void:
 			check(game.state.buildings.size() == count, "land button opens three plots")
 			check(game.selected_plot == count - 3, "new land selects the first fresh plot")
 		check(game._land_button.disabled, "land button stops at the Era 1 limit")
+		await _click(game._clearing_button)
+		check(
+			game.selected_plot == 0, "Next area wraps from partial final clearing to the first plot"
+		)
+		await _click(game._clearing_button)
+		check(game.selected_plot == 6, "Next area reaches the second clearing")
 	check(game.meadow.has_method("plot_art_rect"), "plot layout exposes its full art bounds")
 	if game.meadow.has_method("plot_art_rect"):
 		for dimensions: Vector2i in [
