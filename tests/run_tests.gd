@@ -130,7 +130,7 @@ func test_optional_tending() -> void:
 	check(state.call("tend", 0) == "", "finished cottage can be tended")
 	state.advance(4)
 	check(state.coins == before + 15, "quarter-coins accumulate to an exact 25 percent bonus")
-	check(state.buildings[0].age == age + 5, "tending accelerates familiarity by 25 percent")
+	check(state.buildings[0].age == age + 6, "tending adds familiarity on each third world tick")
 	state.advance(596)
 	check(state.coins == before + 2250, "tending lasts exactly six hundred productive ticks")
 	state.advance(1)

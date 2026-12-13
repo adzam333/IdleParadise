@@ -91,7 +91,7 @@ func advance(seconds: int) -> void:
 				building.remaining -= 1
 				continue
 			building.age += 1
-			if building.tended > 0 and elapsed % 4 == 0:
+			if building.tended > 0 and elapsed % 3 == 0:
 				building.age += 1
 			coins += income(plot)
 			if building.tended > 0:

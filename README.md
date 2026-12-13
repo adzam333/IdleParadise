@@ -130,12 +130,19 @@ Woodcutter/Cottage neighbours share a **firewood delivery** (+5/10s),
 Windmill/Bakery a **flour delivery** (+9/10s), and Tavern/Cottage an **evening
 gathering** (+12/10s). Each route has a visible carrier; rewards also run off-screen.
 Legacy sunshine charges remain in migrated state, but the Caretaker replaces
-the collection button. These are deliberately fast prototype
-numbers, not production balancing.
+the collection button. The initial three lines retain their fast introductory
+growth. The remaining four stretch the hamlet into the first full session.
 
-Tending a completed building gives **+25% income for ten minutes** and 25% faster
-familiarity. Refreshing resets its timer, never stacks the multiplier. Quarter-coin
+Tending a completed building gives **+25% income for ten minutes** and an extra
+familiarity tick every third world second (about 33% faster growth).
+Refreshing resets its timer, never stacks the multiplier. Quarter-coin
 remainders are retained exactly; tending is optional and also expires offline.
+
+The pacing runner buys one of every line, expands land as needed, upgrades them
+all to level three and waits for stage three. The active bot uses actual
+Caretaker travel and gesture times and refreshes tending; it gets no free coins
+or instant movement. Targets are **40-55 minutes idle** and **22-32 minutes active**.
+These are deterministic bot bounds, not a claim about human playtest duration.
 
 Save schema **v3** lives in `user://paradise.json`; v1/v2 saves migrate automatically
 with their coins/buildings intact. V1 has no active tending; v2 keeps its exact
