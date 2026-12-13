@@ -106,6 +106,14 @@ chunks produces the same state.
 | Clover Cottage | 40 | 4s | 1 | 20s / 70s |
 | Petal Garden | 70 | 6s | 2 | 25s / 80s |
 | Honey Bakery | 180 | 8s | 4 | 30s / 90s |
+| Woodcutter Hut | 120 | 8s | 3 | 90s / 360s |
+| Forager Hut | 320 | 10s | 5 | 180s / 720s |
+| Clover Windmill | 900 | 12s | 9 | 300s / 1050s |
+| Firefly Tavern | 3800 | 15s | 18 | 480s / 1800s |
+
+The cottage also unlocks Woodcutter Hut, followed by Forager Hut, Windmill and
+Tavern at each predecessor's second stage. Land expands from six to fifteen
+plots in three-plot purchases costing 400, 2200 and 9000 coins.
 
 Each additional copy costs `base cost * (owned copies + 1)` (maximum two per line). Completed buildings
 earn `base income * stage * level`. Upgrades cost `base cost * (current level + 1)`.
@@ -122,8 +130,9 @@ Tending a completed building gives **+25% income for ten minutes** and 25% faste
 familiarity. Refreshing resets its timer, never stacks the multiplier. Quarter-coin
 remainders are retained exactly; tending is optional and also expires offline.
 
-Save schema **v2** lives in `user://paradise.json`; v1 saves migrate automatically
-with their coins/buildings intact and no active tending. Purchases, collection, pause,
+Save schema **v3** lives in `user://paradise.json`; v1/v2 saves migrate automatically
+with their coins/buildings intact. V1 has no active tending; v2 keeps its exact
+tending timers and quarter-coins. Migration never grants unpurchased land. Purchases, tending, pause,
 exit, and a ten-second autosave persist state. Writes use a temporary file,
 flush, and rename; the previous valid save remains as `.bak`. Schema, ranges,
 types, plot counts, and building identifiers are checked before loading.
@@ -141,7 +150,7 @@ Android pause/resume also catches up without advancing the foreground loop twice
 
 ## Layout and boundaries
 
-- `scripts/catalog.gd`: data for the three starter lines.
+- `scripts/catalog.gd`: data for seven Era 1 lines and land costs.
 - `scripts/game_state.gd`: deterministic rules and transactions.
 - `scripts/save_store.gd`: schema validation, file I/O, recovery, catch-up.
 - `scripts/main.gd`: portrait controls, input, lifecycle, autosave.

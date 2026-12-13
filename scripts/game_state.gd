@@ -40,6 +40,24 @@ func build_cost(kind: String) -> int:
 	return int(Catalog.LINES[kind].cost) * (owned_count(kind) + 1)
 
 
+func land_cost() -> int:
+	if buildings.size() >= Catalog.MAX_PLOTS:
+		return 0
+	return Catalog.LAND_COSTS[floori((buildings.size() - Catalog.PLOT_COUNT) / 3.0)]
+
+
+func expand_land() -> String:
+	if buildings.size() >= Catalog.MAX_PLOTS:
+		return "All meadow clearings are open."
+	var price: int = land_cost()
+	if coins < price:
+		return "Not enough coins to open the next clearing."
+	coins -= price
+	for plot: int in 3:
+		buildings.append({})
+	return ""
+
+
 func owned_count(kind: String) -> int:
 	var copies: int = 0
 	for building: Dictionary in buildings:

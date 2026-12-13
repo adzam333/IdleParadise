@@ -3,7 +3,7 @@ extends RefCounted
 
 const State = preload("res://scripts/game_state.gd")
 const Catalog = preload("res://scripts/catalog.gd")
-const VERSION: int = 2
+const VERSION: int = 3
 const MAX_OFFLINE: int = 8 * 60 * 60
 const DEFAULT_PATH: String = "user://paradise.json"
 
@@ -34,7 +34,7 @@ func decode(text: String, now: int) -> Dictionary:
 	var payload: Variant = parser.data
 	if not payload is Dictionary:
 		return {"error": "Save root must be an object."}
-	if payload.get("version") != 1 and payload.get("version") != VERSION:
+	if not _whole(payload.get("version"), 1, VERSION):
 		return {"error": "Unsupported save version. Original file was kept."}
 	if not _whole(payload.get("saved_at"), 0, 4102444800):
 		return {"error": "Save timestamp is invalid."}
@@ -88,8 +88,15 @@ func _validate_state(data: Variant, version: int) -> String:
 	if not _whole(data.get("sunshine"), 0, 5):
 		return "Saved sunshine is invalid."
 	var buildings: Variant = data.get("buildings")
-	if not buildings is Array or buildings.size() != Catalog.PLOT_COUNT:
-		return "Save must contain six meadow plots."
+	if not buildings is Array:
+		return "Save must contain meadow plots."
+	var maximum: int = Catalog.MAX_PLOTS if version >= 3 else Catalog.PLOT_COUNT
+	if (
+		buildings.size() < Catalog.PLOT_COUNT
+		or buildings.size() > maximum
+		or buildings.size() % 3 != 0
+	):
+		return "Saved meadow land size is invalid."
 	for building: Variant in buildings:
 		var problem := _validate_building(building, version)
 		if not problem.is_empty():

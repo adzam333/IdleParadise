@@ -114,11 +114,17 @@ func _build_ui() -> void:
 	_growth_bar.add_theme_stylebox_override("background", _style(Color("#d9e3cb"), 4))
 	_growth_bar.add_theme_stylebox_override("fill", _style(Color("#81ac89"), 4))
 	dock.add_child(_growth_bar)
+	var catalogue := ScrollContainer.new()
+	catalogue.custom_minimum_size.y = 72
+	catalogue.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	catalogue.follow_focus = true
+	dock.add_child(catalogue)
 	var lines := HBoxContainer.new()
 	lines.add_theme_constant_override("separation", 8)
-	dock.add_child(lines)
+	catalogue.add_child(lines)
 	for kind: String in Catalog.ORDER:
 		var button := _button("", 60)
+		button.custom_minimum_size.x = 120
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.pressed.connect(_select_line.bind(kind))
 		lines.add_child(button)
@@ -345,7 +351,7 @@ func _refresh() -> void:
 	for kind: String in Catalog.ORDER:
 		var button: Button = _line_buttons[kind]
 		var unlocked: bool = state.is_unlocked(kind)
-		var short_name: String = {"cottage": "Cottage", "garden": "Garden", "bakery": "Bakery"}[kind]
+		var short_name: String = kind.capitalize()
 		button.text = (
 			"%s\n%d coins" % [short_name, state.build_cost(kind)]
 			if unlocked

@@ -163,7 +163,7 @@ func test_tending_save_migration() -> void:
 	migrated.state.advance(1)
 	var text: String = store.encode(migrated.state, 1001)
 	var payload: Dictionary = JSON.parse_string(text)
-	check(payload.version == 2, "new snapshots use version two")
+	check(payload.version == 3, "new snapshots use version three")
 	var loaded: Dictionary = store.decode(text, 1602)
 	migrated.state.advance(601)
 	check(loaded.error == "", "tended save validates")
