@@ -5,7 +5,7 @@ const Catalog = preload("res://scripts/catalog.gd")
 const SaveStore = preload("res://scripts/save_store.gd")
 const Meadow = preload("res://scripts/meadow.gd")
 const INK := Color("#365c50")
-const MUTED := Color("#728778")
+const MUTED := Color("#52695a")
 const CREAM := Color("#fff9e9")
 
 var state := State.new()

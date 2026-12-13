@@ -17,6 +17,11 @@ func _run() -> void:
 	game.set_process(false)
 	await process_frame
 	await process_frame
+	var backdrop: Color = game.get_child(0).color
+	for label: Label in [game._income_label, game._status_label]:
+		var foreground: Color = label.get_theme_color("font_color")
+		var ratio: float = (_luminance(backdrop) + 0.05) / (_luminance(foreground) + 0.05)
+		check(ratio >= 4.5, "small income and save labels meet 4.5:1 text contrast")
 	check(game.state.coins == 55, "main scene starts with a playable new meadow")
 	check(not game._build_button.disabled, "first construction action is enabled")
 	check(game._line_buttons.garden.disabled, "locked line is visibly disabled")
@@ -132,3 +137,8 @@ func check(condition: bool, message: String) -> void:
 func _timeout() -> void:
 	printerr("UI FAIL: smoke test exceeded twenty seconds")
 	quit(1)
+
+
+func _luminance(color: Color) -> float:
+	var linear := color.srgb_to_linear()
+	return linear.r * 0.2126 + linear.g * 0.7152 + linear.b * 0.0722
